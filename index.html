@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#171717">
+    <meta name="description" content="Beyond the Game — The UX, Psychology & Design Behind Video Games">
+    <title>Beyond the Game — Interactive Experience</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg">
+    <link rel="stylesheet" href="./styles.css">
+    <script defer src="./vendor/gsap.min.js"></script>
+    <script defer src="./deck.js"></script>
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <main class="app" id="app">
+      <section class="launch" id="launch" aria-labelledby="experience-title" data-active-choice="new-game">
+        <video class="launch__video" id="intro-video" muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1">
+          <source src="./assets/video/title-screen/start.webm" type="video/webm">
+        </video>
+        <audio id="welcome-audio" autoplay loop preload="auto" aria-hidden="true">
+          <source src="./assets/audio/music/welcome.mp3" type="audio/mpeg">
+        </audio>
+        <div class="launch__grid" aria-hidden="true"></div>
+        <div class="launch__track" aria-hidden="true">
+          <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+            <path class="track track--dim" d="M-90 705C168 676 199 237 488 224s228 327 455 320 305-286 587-275"/>
+            <path class="track track--bright" d="M-90 705C168 676 199 237 488 224s228 327 455 320 305-286 587-275"/>
+            <path class="track-mark" d="M-90 735C168 706 199 267 488 254s228 327 455 320 305-286 587-275"/>
+          </svg>
+        </div>
+        <div class="launch__content">
+          <h1 id="experience-title"><img class="launch__logo" src="./assets/brand/beyond-the-game-logo-white.svg" alt="Beyond the Game"></h1>
+          <p class="launch__subtitle">The UX, Psychology &amp; Design Behind Video Games</p>
+        </div>
+        <div class="launch-menu-block">
+          <div class="launch__actions">
+            <button class="button button--primary launch__choice" id="new-game" type="button" aria-label="Start the Beyond the Game experience">
+              <span class="button__shimmer" aria-hidden="true"></span>
+              <span class="button__shimmer button__shimmer--second" aria-hidden="true"></span>
+              <span>LET'S START</span><svg class="button__arrow material-icon" aria-hidden="true"><use href="./assets/icons/material-icons.svg#arrow_forward"/></svg>
+            </button>
+          </div>
+          <nav class="launch__menu" aria-label="Title screen">
+            <button class="text-button launch__choice" id="settings-open" type="button">
+              <span class="launch__choice-label">SETTINGS</span>
+              <svg class="launch__menu-icon material-icon" aria-hidden="true"><use href="./assets/icons/material-icons.svg#settings"/></svg>
+            </button>
+            <div class="text-button launch__choice launch__choice--decorative" id="credits-open" aria-hidden="true">
+              <span class="launch__choice-label">CREDITS</span>
+              <svg class="launch__menu-icon material-icon" aria-hidden="true"><use href="./assets/icons/material-icons.svg#info"/></svg>
+            </div>
+            <div class="text-button launch__choice launch__choice--decorative" id="quit-to-desktop" aria-hidden="true">
+              <span class="launch__choice-label">QUIT TO DESKTOP</span>
+              <svg class="launch__menu-icon material-icon" aria-hidden="true"><use href="./assets/icons/material-icons.svg#logout"/></svg>
+            </div>
+          </nav>
+        </div>
+        <dialog class="launch-panel" id="settings-panel" aria-labelledby="settings-title">
+          <div class="launch-panel__header">
+            <div><p class="eyebrow">PREFERENCES</p><h2 id="settings-title">Settings</h2></div>
+            <button class="icon-button launch-panel__close" id="settings-close" type="button" aria-label="Close settings"><svg class="material-icon" aria-hidden="true"><use href="./assets/icons/material-icons.svg#close"/></svg></button>
+          </div>
+          <div class="setting-row">
+            <div><h3>Sound</h3><p>Button sounds, music, and video audio.</p></div>
+            <button class="setting-toggle" id="sound-setting" type="button" aria-pressed="true" aria-label="Turn sound off">ON</button>
+          </div>
+          <div class="setting-row">
+            <div><h3>Reduce motion</h3><p>Limit story and interface animation.</p></div>
+            <button class="setting-toggle" id="motion-setting" type="button" aria-pressed="false" aria-label="Turn reduced motion on">OFF</button>
+          </div>
+        </dialog>
+        <button class="icon-button launch__fullscreen" id="launch-fullscreen-toggle" type="button" aria-label="Enter fullscreen" aria-pressed="false" title="Enter fullscreen"><svg class="material-icon" aria-hidden="true"><use id="launch-fullscreen-icon" href="./assets/icons/material-icons.svg#fullscreen"/></svg></button>
+        <div class="launch__footer"><span id="launch-version">VERSION 1.04.26</span><span>PRESENTED BY ARJUN C</span></div>
+        <span class="launch__index" aria-hidden="true">BTG—00</span>
+      </section>
+
+      <section class="loading-screen" id="loading-screen" role="status" aria-live="polite" aria-atomic="true" aria-label="Loading" tabindex="-1" hidden>
+        <div class="loading-screen__center">
+          <div class="loading-screen__spinner" id="loading-spinner" aria-hidden="true"><span></span></div>
+          <p class="loading-screen__label">LOADING</p>
+        </div>
+        <div class="loading-screen__tip">
+          <p class="loading-screen__tip-label">FUN FACT</p>
+          <p class="loading-screen__tip-text" id="loading-tip-text">NINTENDO STARTED IN 1889 SELLING JAPANESE PLAYING CARDS.</p>
+        </div>
+      </section>
+
+      <section class="interstitial-screen" id="disclaimer-flow" aria-labelledby="interstitial-title" hidden>
+        <div class="interstitial-card">
+          <div class="interstitial__badge" id="interstitial-badge" aria-hidden="true"><svg class="material-icon" aria-hidden="true"><use id="interstitial-icon" href="./assets/icons/material-icons.svg#warning"/></svg></div>
+          <div class="interstitial__copy">
+            <h1 id="interstitial-title">CONTENT DISCLAIMER</h1>
+            <p class="interstitial__message" id="interstitial-message">SOME VISUAL CONTENT CONTAINS BLOOD, VIOLENCE, AND GORE. VIEWER DISCRETION IS ADVISED.</p>
+            <button class="button button--primary interstitial__action" id="interstitial-next" type="button">NEXT</button>
+            <p class="interstitial__step" id="interstitial-step" aria-label="Step 1 of 2">1/2</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="experience" id="experience" aria-label="Beyond the Game experience" hidden>
+        <header class="topbar">
+          <a class="wordmark" href="#" id="back-to-title" aria-label="Return to title screen"><img class="wordmark__logo" src="./assets/brand/beyond-the-game-logo.svg" alt="Beyond the Game"></a>
+          <div class="chapter-switcher" id="chapter-switcher">
+            <button class="chapter-switcher__select" id="chapter-select" type="button" aria-expanded="false" aria-controls="chapter-menu" aria-label="Choose a chapter">
+              <span class="chapter-switcher__text">
+                <span class="chapter-switcher__prefix" id="chapter-tag">CHAPTER 01:</span>
+                <span class="chapter-switcher__value" id="chapter-name">The Long Wait for GTA VI</span>
+              </span>
+              <svg class="chapter-switcher__chevron" id="chapter-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+            </button>
+            <nav class="chapter-switcher__menu" id="chapter-menu" aria-label="Choose a chapter" hidden></nav>
+          </div>
+          <div class="topbar__tools" aria-label="Experience tools">
+            <button class="icon-button" id="sources-toggle" type="button" aria-expanded="false" aria-controls="sources-panel" aria-label="Show sources and fact-check notes" title="Sources"><svg class="material-icon" aria-hidden="true"><use href="./assets/icons/material-icons.svg#menu_book"/></svg></button>
+            <button class="icon-button" id="sound-toggle" type="button" aria-pressed="true" aria-label="Turn sound off" title="Mute sound"><svg class="material-icon" aria-hidden="true"><use id="sound-icon" href="./assets/icons/material-icons.svg#volume_up"/></svg></button>
+            <button class="icon-button" id="help-toggle" type="button" aria-expanded="false" aria-controls="help-panel" aria-label="Show keyboard controls" title="Controls (?)"><svg class="material-icon" aria-hidden="true"><use href="./assets/icons/material-icons.svg#help"/></svg></button>
+            <button class="icon-button" id="fullscreen-toggle" type="button" aria-label="Enter fullscreen" aria-pressed="false" title="Enter fullscreen"><svg class="material-icon" aria-hidden="true"><use id="fullscreen-icon" href="./assets/icons/material-icons.svg#fullscreen"/></svg></button>
+          </div>
+        </header>
+
+        <div class="screen-frame" id="screen-frame">
+          <div class="screen-grid" aria-hidden="true"></div>
+          <div class="deck-stage" id="deck-stage" aria-live="polite" aria-atomic="true">
+            <div class="empty-state" id="empty-state">
+              <p class="eyebrow"><span class="status-dot"></span> EXPERIENCE READY</p>
+              <h2>Source script<br><em>needed to load story moments.</em></h2>
+              <p class="empty-state__copy">Add the authoritative <code>Final.md</code> to load the story in its original order.</p>
+              <p class="empty-state__sub">Controls are ready. Use <kbd>?</kbd> to view them.</p>
+            </div>
+            <article class="slide" id="slide" hidden>
+              <div class="slide__visual" id="slide-visual"></div>
+              <div class="slide__copy">
+                <p class="content-notice" id="content-notice" hidden></p>
+                <h2 id="slide-title"></h2>
+                <div class="slide__body" id="slide-body"></div>
+                <ul class="opening-cues" id="opening-cues" aria-label="Things that make a game memorable" hidden></ul>
+              </div>
+            </article>
+          </div>
+          <aside class="help-panel" id="help-panel" hidden>
+            <p class="eyebrow">EXPERIENCE CONTROLS</p>
+            <h2>Move through the story.</h2>
+            <dl>
+              <div><dt>← / →</dt><dd>Previous / next moment; → skips the current clip</dd></div>
+              <div><dt>SPACE</dt><dd>Next moment</dd></div>
+              <div><dt>C</dt><dd>Skip the opening or video; advance one moment</dd></div>
+              <div><dt>HOME / END</dt><dd>First / last moment</dd></div>
+              <div><dt>S</dt><dd>Show source and fact-check notes</dd></div>
+              <div><dt>F</dt><dd>Toggle fullscreen</dd></div>
+              <div><dt>ESC</dt><dd>Close this panel</dd></div>
+            </dl>
+            <button class="button button--secondary" id="help-close" type="button">GOT IT</button>
+          </aside>
+          <aside class="sources-panel" id="sources-panel" aria-labelledby="sources-title" hidden>
+            <div class="sources-panel__label">REFERENCE PANEL · NOT SPOKEN</div>
+            <h2 id="sources-title">Sources &amp; fact-check notes</h2>
+            <div class="sources-panel__list" id="sources-list"></div>
+            <button class="button button--secondary" id="sources-close" type="button">CLOSE SOURCES</button>
+          </aside>
+          <div class="sources-shade" id="sources-shade" hidden></div>
+        </div>
+
+        <footer class="bottombar">
+          <div class="progress" aria-label="Story progress">
+            <span class="progress__text" id="slide-count">— / —</span>
+            <div class="progress__track"><span id="progress-fill"></span></div>
+          </div>
+          <nav class="slide-controls" aria-label="Story navigation">
+            <button class="nav-button" id="prev-slide" type="button" aria-label="Previous moment" title="Previous moment (←)"><svg class="material-icon" aria-hidden="true"><use href="./assets/icons/material-icons.svg#arrow_back"/></svg></button>
+            <button class="nav-button nav-button--next" id="next-slide" type="button" aria-label="Next moment" title="Next moment (→ / Space)"><svg class="material-icon" aria-hidden="true"><use href="./assets/icons/material-icons.svg#arrow_forward"/></svg></button>
+          </nav>
+        </footer>
+      </section>
+
+      <div class="gta-transition" id="gta-transition" aria-hidden="true" hidden>
+        <video class="gta-transition__video" id="gta-intro-video" preload="auto" playsinline tabindex="-1">
+          <source id="gta-intro-source" src="./assets/video/clips/gta6-intro.mp4" type="video/mp4">
+        </video>
+        <div class="gta-transition__caption" id="gta-transition-caption" hidden>
+          <p class="gta-transition__eyebrow" id="gta-transition-eyebrow"></p>
+          <h2 class="gta-transition__title" id="gta-transition-title"></h2>
+          <p class="gta-transition__subtitle" id="gta-transition-subtitle"></p>
+        </div>
+      </div>
+      <div class="gta-transition-backdrop" id="gta-transition-backdrop" aria-hidden="true" hidden></div>
+      <audio id="slide1-intro-audio" preload="auto" aria-hidden="true">
+        <source src="./assets/audio/music/slide1-intro.mp3" type="audio/mpeg">
+      </audio>
+      <audio id="background-music" loop preload="auto" aria-hidden="true">
+        <source src="./assets/audio/music/background.mp3" type="audio/mpeg">
+      </audio>
+    </main>
+    <div class="live-message" id="live-message" role="status" aria-live="polite"></div>
+  </body>
+</html>

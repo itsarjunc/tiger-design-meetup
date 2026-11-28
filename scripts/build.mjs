@@ -1,0 +1,151 @@
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { slideContent, sourceAssignments } from '../slide-content.js';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const output = path.join(root, 'dist');
+const script = await readFile(path.join(root, 'Final.md'), 'utf8');
+
+function cleanHeading(value) {
+  return value.replace(/\s+·\s+\d+\s+minutes?\s*$/i, '').trim();
+}
+
+function cleanChapter(value) {
+  return value
+    .replace(/^Opening\s+·\s+/i, '')
+    .replace(/^Chapter\s+\d+\s+·\s+/i, '')
+    .replace(/\s+·\s+\d+\s+minutes?\s*$/i, '')
+    .trim();
+}
+
+function bodyUntilNextHeading(lines, start) {
+  let end = start;
+  while (end < lines.length && !/^#{2,3}\s/.test(lines[end])) end += 1;
+  return lines.slice(start, end).join('\n').replace(/^\n+|\n+$/g, '');
+}
+
+function parseScript(markdown) {
+  const lines = markdown.replace(/\r\n/g, '\n').split('\n');
+  const result = [];
+  let chapter = '';
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (/^##\s+Sources and fact-check notes/i.test(line)) break;
+    const chapterMatch = line.match(/^##\s+(Opening|Chapter\s+\d+)\s+·\s+(.+)$/i);
+    if (chapterMatch) {
+      chapter = cleanChapter(`${chapterMatch[1]} · ${chapterMatch[2]}`);
+      if (/^Chapter\s+04\b/i.test(chapterMatch[1])) {
+        const end = lines.findIndex((candidate, index) => index > i && /^##\s/.test(candidate));
+        const finish = end < 0 ? lines.length : end;
+        const notes = lines.slice(i + 1, finish).join('\n').replace(/^\n+|\n+$/g, '');
+        if (notes.trim()) {
+          result.push({ id: 'moment-mood', number: null, title: 'How Does a Game Set the Mood?', chapter, notes });
+          i = finish - 1;
+        }
+      }
+      continue;
+    }
+    const slideMatch = line.match(/^###\s+Slide(?:\s+(\d{2}))?\s+—\s+(.+)$/);
+    if (!slideMatch) continue;
+    const number = slideMatch[1] || null;
+    const rawTitle = cleanHeading(slideMatch[2]);
+    const id = number || 'moment-teaching';
+    const end = lines.findIndex((candidate, index) => index > i && /^#{2,3}\s/.test(candidate));
+    const finish = end < 0 ? lines.length : end;
+    const notes = lines.slice(i + 1, finish).join('\n').replace(/^\n+|\n+$/g, '');
+    result.push({ id, number, title: rawTitle, chapter, notes });
+    i = finish - 1;
+  }
+  return result;
+}
+
+function parseSources(markdown) {
+  const sourceStart = markdown.indexOf('## Sources and fact-check notes');
+  if (sourceStart < 0) return [];
+  return markdown.slice(sourceStart).split('\n')
+    .filter((line) => /^-\s+\*\*.+?:\*\*\s+/.test(line))
+    .map((line) => {
+      const match = line.match(/^-\s+\*\*(.+?):\*\*\s+(.+)$/);
+      const markdownBody = match?.[2] || '';
+      const links = [...markdownBody.matchAll(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g)]
+        .map(([, label, url]) => ({ label, url }));
+      const summary = markdownBody
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '$1')
+        .replace(/\*\*/g, '')
+        .trim();
+      const unavailableNote = links.some((link) => link.url.includes('steamcommunity.com'))
+        ? ' The referenced Steam Community clip is marked removed as of 23 November 2026; use an approved local still or clip instead.'
+        : '';
+      return { title: match?.[1] || 'Source note', summary: `${summary}${unavailableNote}`, links };
+    });
+}
+
+const supplementalSources = [
+  {
+    title: 'Newzoo · 2026 market forecast',
+    summary: 'Newzoo’s 2026 global market forecast and player estimate.',
+    links: [{ label: 'Newzoo key numbers', url: 'https://new.newzoo.com/key-numbers' }]
+  },
+  {
+    title: 'ESA · 2026 Economic Impact Report',
+    summary: 'Primary report for the 2025 U.S. jobs and GDP estimates.',
+    links: [{ label: 'ESA report (PDF)', url: 'https://www.theesa.com/wp-content/uploads/2026/04/EIR_2026_FINAL.pdf' }]
+  },
+  {
+    title: 'Esports Charts · 2025 Worlds',
+    summary: 'Viewership reference for the 2025 League of Legends World Championship final.',
+    links: [{ label: '2025 Worlds viewership', url: 'https://escharts.com/news/most-viewed-esports-events-2025' }]
+  },
+  {
+    title: 'Ubisoft Toronto · performance-capture studio',
+    summary: 'Official studio page describing its 88-camera motion-capture system.',
+    links: [{ label: 'Ubisoft Toronto studio', url: 'https://toronto.ubisoft.com/performance-capture-studio/' }]
+  },
+  {
+    title: 'Rockstar · Max Payne 3 production',
+    summary: 'Official behind-the-scenes material about the game’s voice, scanning, and performance-capture production.',
+    links: [{ label: 'Rockstar production feature', url: 'https://www.rockstargames.com/newswire/article/75o94113177534/from-nyc-to-so-paulo-behind-the-scenes-of-max-payne-3s-voiceover.html' }]
+  }
+];
+
+const sourceSlides = parseScript(script);
+if (sourceSlides.length !== 18) {
+  throw new Error(`Expected 16 numbered slides and two unnumbered moments; parsed ${sourceSlides.length}.`);
+}
+const sourceNotes = [...parseSources(script), ...supplementalSources];
+const slides = sourceSlides.map((sourceSlide) => {
+  const design = slideContent[sourceSlide.id];
+  if (!design) throw new Error(`Audience design is missing for ${sourceSlide.id}: ${sourceSlide.title}`);
+  const citationTitles = sourceAssignments[sourceSlide.id] || [];
+  return {
+    ...sourceSlide,
+    ...design,
+    title: sourceSlide.title,
+    notes: sourceSlide.notes,
+    citations: citationTitles.map((title) => sourceNotes.find((entry) => entry.title === title)).filter(Boolean),
+    creditLinks: citationTitles
+      .map((title) => sourceNotes.find((entry) => entry.title === title))
+      .filter(Boolean)
+      .flatMap((entry) => entry.links)
+      .filter((link) => !link.url.includes('steamcommunity.com'))
+  };
+});
+
+await rm(output, { recursive: true, force: true });
+await mkdir(path.join(output, 'vendor'), { recursive: true });
+const skipFinderMetadata = (source) => path.basename(source) !== '.DS_Store';
+await cp(path.join(root, 'fonts'), path.join(output, 'fonts'), { recursive: true, filter: skipFinderMetadata });
+await cp(path.join(root, 'assets'), path.join(output, 'assets'), { recursive: true, filter: skipFinderMetadata });
+for (const file of ['index.html', 'styles.css', 'app.js']) {
+  await cp(path.join(root, file), path.join(output, file));
+}
+await cp(path.join(root, 'node_modules/gsap/dist/gsap.min.js'), path.join(output, 'vendor/gsap.min.js'));
+try {
+  await cp(path.join(root, 'media'), path.join(output, 'media'), { recursive: true, filter: skipFinderMetadata });
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
+const deckBundle = `window.BTG_SLIDES = ${JSON.stringify(slides)};\nwindow.BTG_SOURCES = ${JSON.stringify(sourceNotes)};\n`;
+await writeFile(path.join(output, 'deck.js'), deckBundle);
+console.log(`Static experience built with ${slides.length} ordered moments and ${sourceNotes.length} source notes.`);
