@@ -132,6 +132,14 @@ const slides = sourceSlides.map((sourceSlide) => {
   };
 });
 
+// Insert the new category slide while keeping source IDs tied to the script.
+const cameraIndex = slides.findIndex((slide) => slide.id === '05');
+if (cameraIndex < 0) throw new Error('Camera placement slide is missing.');
+for (const slide of slides) {
+  if (slide.number && Number(slide.number) >= 6) slide.number = String(Number(slide.number) + 1).padStart(2, '0');
+}
+slides.splice(cameraIndex + 1, 0, { id: 'game-objectives', number: '06', ...slideContent['game-objectives'], citations: [], creditLinks: [] });
+
 await rm(output, { recursive: true, force: true });
 await mkdir(path.join(output, 'vendor'), { recursive: true });
 const skipFinderMetadata = (source) => path.basename(source) !== '.DS_Store';

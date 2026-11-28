@@ -106,10 +106,27 @@ export const slideContent = {
     visual: {
       type: "camera-cards", alt: "Four interactive video cards introduce first-person, third-person, top-down, and side-view camera perspectives. Games can use different views.",
       cards: [
-        { id: "first-person", title: "FIRST-PERSON", view: "VIEW · THROUGH THE CHARACTER’S EYES", description: "See the world from the character’s point of view.", clip: "Clip: a non-graphic FPS moment that clearly shows the camera turning and aiming.", video: "./assets/video/clips/cs2-champ.mp4", sourceName: "cs2-champ.mp4" },
-        { id: "third-person", title: "THIRD-PERSON", view: "VIEW · CHARACTER ON SCREEN", description: "See the character and more of the space around them.", clip: "Clip: a character moving through the world while the camera follows.", sourceSlot: "./media/camera-views/third-person-camera-follow.mp4", sourceName: "third-person-camera-follow.mp4" },
-        { id: "top-down", title: "TOP-DOWN", view: "VIEW · ABOVE THE ACTION", description: "Look down over the play space to see routes, objects, or groups at once.", clip: "Clip: gameplay that clearly shows the player looking down on the action.", sourceSlot: "./media/camera-views/top-down-gameplay.mp4", sourceName: "top-down-gameplay.mp4" },
-        { id: "side-view", title: "SIDE VIEW", view: "VIEW · FROM THE SIDE", description: "See characters move across the screen from a side-on angle.", clip: "Clip: a platforming or fighting-game moment that makes the side view clear.", sourceSlot: "./media/camera-views/side-view-platformer.mp4", sourceName: "side-view-platformer.mp4" }
+        { id: "first-person", title: "FIRST-PERSON", view: "VIEW · THROUGH THE CHARACTER’S EYES", description: "See the world through your character’s eyes.", clip: "Clip: a non-graphic FPS moment that clearly shows the camera turning and aiming.", video: "./assets/video/clips/cs2-champ.mp4", sourceName: "cs2-champ.mp4" },
+        { id: "third-person", title: "THIRD-PERSON", view: "VIEW · CHARACTER ON SCREEN", description: "See your character and the world around them.", clip: "Clip: a character moving through the world while the camera follows.", sourceSlot: "./media/camera-views/third-person-camera-follow.mp4", sourceName: "third-person-camera-follow.mp4" },
+        { id: "top-down", title: "TOP-DOWN", view: "VIEW · ABOVE THE ACTION", description: "Look down to see the action and plan your next move.", clip: "Clip: gameplay that clearly shows the player looking down on the action.", sourceSlot: "./media/camera-views/top-down-gameplay.mp4", sourceName: "top-down-gameplay.mp4" },
+        { id: "side-view", title: "SIDE VIEW", view: "VIEW · FROM THE SIDE", description: "Follow the action from a side-on view.", clip: "Clip: a platforming or fighting-game moment that makes the side view clear.", sourceSlot: "./media/camera-views/side-view-platformer.mp4", sourceName: "side-view-platformer.mp4" }
+      ]
+    }
+  },
+  "game-objectives": {
+    title: "What Do You Do in the Game?",
+    section: "CHAPTER 03 · THE TYPES",
+    chapter: "The Types",
+    notes: "Games can also be grouped by what players do. Shooters focus on aiming and shooting; racing games on speed and competition; puzzle games on solving problems; and strategy games on planning and making decisions. These categories can overlap, and a game can combine several activities.",
+    body: [],
+    visual: {
+      type: "camera-cards",
+      alt: "Four examples of game categories based on what players do: shooter, racing, puzzle and strategy.",
+      cards: [
+        { id: "shooter", title: "SHOOTER", description: "Aim and shoot to overcome opponents or targets.", image: "./assets/images/camera-views/first-person-generated.png", video: "./assets/video/clips/cs2-champ.mp4" },
+        { id: "racing", title: "RACING", description: "Drive, race and compete for the fastest time.", image: "./assets/images/covers/nfs.webp", previewImage: "./assets/images/covers/nfs.webp" },
+        { id: "puzzle", title: "PUZZLE", description: "Solve problems by finding patterns and connections.", image: "./assets/images/camera-views/puzzle-generated.png", previewImage: "./assets/images/camera-views/puzzle-generated.png" },
+        { id: "strategy", title: "STRATEGY", description: "Plan moves and manage resources to reach a goal.", image: "./assets/images/camera-views/strategy-generated.png", previewImage: "./assets/images/camera-views/strategy-generated.png" }
       ]
     }
   },
@@ -117,12 +134,40 @@ export const slideContent = {
     section: "CHAPTER 04 · ATMOSPHERE",
     body: [],
     visual: {
-      type: "mood-carousel", alt: "A full-width video carousel showing gameplay trailers from four games: Sackboy: A Big Adventure, Dead Space, Red Dead Redemption 2, and Metro Exodus.",
+      type: "mood-carousel", alt: "Four game tabs. Each shows a full-width local clip, then a YouTube video, followed by a four-choice vibe poll after each clip.",
       games: [
-        { title: "SACKBOY: A BIG ADVENTURE", videoTitle: "Sackboy: A Big Adventure story trailer", youtubeId: "ZOk3fj5ujNM" },
-        { title: "DEAD SPACE", videoTitle: "Dead Space official gameplay trailer", youtubeId: "cTDJNZ9cK1w" },
-        { title: "RED DEAD REDEMPTION 2", videoTitle: "Red Dead Redemption 2 official gameplay video", youtubeId: "Dw_oH5oiUSE" },
-        { title: "METRO EXODUS", videoTitle: "Metro Exodus E3 gameplay trailer", youtubeId: "oMzUT039qK4" }
+        {
+          title: "SACKBOY: A BIG ADVENTURE",
+          localClip: "./assets/video/clips/favorite-game.mp4",
+          localClipName: "assets/video/clips/favorite-game.mp4",
+          localClipTitle: "LOCAL CLIP / 1 OF 2",
+          videoTitle: "Sackboy: A Big Adventure story trailer",
+          youtubeId: "ZOk3fj5ujNM"
+        },
+        {
+          title: "DEAD SPACE REMAKE",
+          localClip: "./assets/video/library/dead-space-2-laundry-scene.mp4",
+          localClipTitle: "DEAD SPACE 2 - LAUNDRY SCENE",
+          localClipNotice: "CONTENT NOTE / HORROR AUDIO. PLAYBACK STARTS LOW; SKIP ANY TIME.",
+          videoTitle: "Dead Space official gameplay trailer",
+          youtubeId: "cTDJNZ9cK1w"
+        },
+        {
+          title: "RED DEAD REDEMPTION 2",
+          localClip: "./assets/video/clips/gta6-intro.mp4",
+          localClipName: "assets/video/clips/gta6-intro.mp4",
+          localClipTitle: "LOCAL CLIP / 1 OF 2",
+          videoTitle: "Red Dead Redemption 2 official gameplay video",
+          youtubeId: "Dw_oH5oiUSE"
+        },
+        {
+          title: "METRO EXODUS",
+          localClip: "./assets/video/clips/legends.mp4",
+          localClipName: "assets/video/clips/legends.mp4",
+          localClipTitle: "LOCAL CLIP / 1 OF 2",
+          videoTitle: "Metro Exodus E3 gameplay trailer",
+          youtubeId: "oMzUT039qK4"
+        }
       ]
     }
   },

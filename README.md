@@ -16,12 +16,13 @@ npm run build
 npm run preview
 ```
 
-Open the printed `http://127.0.0.1:4173` address. The production files are written to `dist/`; GSAP and all experience content are bundled locally, and the finished site makes no runtime network requests. `Final.md` is the authoritative source for story order and titles. If the script changes, update this file from the latest `Final.md`, then run the build again.
+Open the printed `http://127.0.0.1:4173` address. The production files are written to `dist/`; GSAP and the app are bundled locally. The mood carousel loads its YouTube videos on demand and needs an internet connection. `Final.md` is the authoritative source for story order and titles. If the script changes, update this file from the latest `Final.md`, then run the build again.
 
 ## Controls
 
 - **LET'S START** or Enter shows a content disclaimer, then a headphone recommendation. After the final disclaimer, the muted favorite-game clip plays full-screen for six seconds, then shrinks into the opening slide as it is revealed. **Settings** opens from the title screen; **Credits** and **Quit to desktop** are decorative menu items with hover effects.
 - On **“Why Does This Launch Feel So Big?”**, the GTA V and GTA VI cards, reference comparison, and GTA VI promo video appear automatically in the same layout. The video is muted and loops; a compact Miami-Dade caption includes the source-check reminder. Next, Space, and Right Arrow advance to the next slide.
+- The **game mood** moment shows four game tabs under its title. Each tab starts with a full-width local clip and a Play button; when playback ends, the clip fades into a four-choice vibe question. After that vote, the YouTube video plays the same way and leads to a second question. Votes stay in the current browser session and are not scored or sent anywhere.
 - Elsewhere, Left/Right arrows and Space move between moments; Home and End jump to the first and last.
 - `C` skips the title, disclaimers, opening video transition, or GTA intro clip; on content slides, it advances to the next slide.
 - `S` opens the source panel; `F` toggles fullscreen; `?` shows controls; Escape closes an overlay.
@@ -41,11 +42,11 @@ Open the printed `http://127.0.0.1:4173` address. The production files are writt
 
 ## Local and optional media
 
-The site does not fetch video or social-media content at runtime. Bundled experience videos are under `assets/video/`; the two retained Dead Space reference clips are in `assets/video/library/` and are not requested by the site. Additional approved clips can be added for these script examples:
+Bundled experience videos are under `assets/video/`. YouTube videos in the game mood carousel load only when that stop is opened. Each game tab currently uses an available local project clip as a stand-in before its YouTube video, so the play → fade → vibe question flow works without adding files. The Dead Space tab uses the retained laundry-scene clip. The stand-ins are `favorite-game.mp4`, `dead-space-2-laundry-scene.mp4`, `gta6-intro.mp4`, and `legends.mp4`:
 
 - New York and Miami launch advertising clips.
 - A brief, non-violent behind-the-scenes performance-capture clip, clearly labeled with its studio and game.
-- Mood examples for Zackboy, Dead Space Remake, Red Dead Redemption, and Metro.
+- Dedicated mood clips can replace the stand-ins later, if desired.
 - Dead Space 2 laundry-machine sound and enemy reveal; original Dead Space limb-targeting lesson. Keep audio low and clips short, avoid graphic frames, and provide a still or skip option.
 - Spider-Man combat training and Assassin’s Creed parkour examples.
 - Slide 05 camera-view examples: `camera-views/third-person-camera-follow.mp4`, `camera-views/top-down-gameplay.mp4`, and `camera-views/side-view-platformer.mp4`.

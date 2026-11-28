@@ -99,7 +99,7 @@ Some game worlds recreate real places in remarkable detail. Assassin’s Creed U
 
 _Show a brief, non-violent behind-the-scenes performance-capture clip. Keep it short and explain which studio and game it comes from._
 
-### Slide 05 — WHAT CHANGES WHEN THE CAMERA MOVES? · 2 minutes
+### Slide 05 — Camera Placement · 2 minutes
 
 Games come in many types, and the names can get confusing. The easiest way to understand them is to separate two questions: what are you doing in the game, and where is the camera?
 

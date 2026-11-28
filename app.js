@@ -110,6 +110,7 @@
   let gameTypeCleanup = null;
   let cameraCardCleanup = null;
   let moodCarouselCleanup = null;
+  let youtubeApiPromise = null;
   const observedGameplayVideos = new WeakSet();
   let disclaimerIndex = 0;
   let disclaimerTransitioning = false;
@@ -125,6 +126,28 @@
       icon: 'headphones'
     }
   ];
+
+  function loadYouTubeIframeApi() {
+    if (window.YT?.Player) return Promise.resolve(window.YT);
+    if (youtubeApiPromise) return youtubeApiPromise;
+    youtubeApiPromise = new Promise((resolve) => {
+      const previousReady = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => {
+        if (typeof previousReady === 'function') previousReady();
+        resolve(window.YT?.Player ? window.YT : null);
+      };
+      const script = document.createElement('script');
+      script.src = 'https://www.youtube.com/iframe_api';
+      script.async = true;
+      script.onerror = () => {
+        youtubeApiPromise = null;
+        resolve(null);
+      };
+      document.head.append(script);
+    });
+    return youtubeApiPromise;
+  }
+
   const originalIndex = Math.max(0, slides.findIndex((slide) => slide.number === '01'));
   function urlHashId() {
     let id = window.location.hash.slice(1);
@@ -183,6 +206,8 @@
   backgroundMusic.load();
   preloadUiSounds();
 
+  let launchChoiceResetTimer;
+
   if (prefersReducedMotion) document.documentElement.classList.add('reduce-motion');
   syncPreferenceControls();
   syncLaunchChoice();
@@ -193,15 +218,29 @@
   document.addEventListener('fullscreenchange', syncFullscreenControls);
   startIntroMedia();
 
+  function setLaunchChoice(choice) {
+    const previousId = launch.dataset.activeChoice;
+    launch.dataset.activeChoice = choice.id;
+    if (previousId !== choice.id) {
+      animateLaunchChoice($(previousId), false);
+      animateLaunchChoice(choice, true);
+    }
+  }
+
   function syncLaunchChoice() {
+    clearTimeout(launchChoiceResetTimer);
     const hovered = launch.querySelector('.launch__choice:hover');
     const focused = launch.querySelector('.launch__choice:focus-visible');
-    const activeChoice = hovered || focused || $('new-game');
-    const previousId = launch.dataset.activeChoice;
-    launch.dataset.activeChoice = activeChoice.id;
-    if (previousId !== activeChoice.id) {
-      animateLaunchChoice($(previousId), false);
-      animateLaunchChoice(activeChoice, true);
+    const choice = hovered || focused;
+    if (choice) {
+      setLaunchChoice(choice);
+    } else if (launch.dataset.activeChoice !== 'new-game') {
+      launchChoiceResetTimer = setTimeout(() => {
+        if (!launch.hidden && !settingsPanel.open &&
+            !launch.querySelector('.launch__choice:hover, .launch__choice:focus-visible')) {
+          setLaunchChoice($('new-game'));
+        }
+      }, 3000);
     }
   }
 
@@ -214,8 +253,8 @@
     const arrow = button.querySelector('.button__arrow');
     window.gsap.to(button, {
       y: 0,
-      scaleY: pressed ? .98 : 1,
-      duration: pressed ? .08 : .16,
+      scale: pressed ? .98 : active ? 1.04 : 1,
+      duration: pressed ? .08 : .35,
       ease: pressed ? 'power1.in' : 'power2.out',
       overwrite: 'auto'
     });
@@ -223,7 +262,7 @@
   }
 
   function animateControlButton(button, active, pressed = false) {
-    if (!button || !window.gsap) return;
+    if (!button || !window.gsap || button.classList.contains('camera-card')) return;
     if (reducedMotion) {
       window.gsap.set(button, { clearProps: 'transform' });
       return;
@@ -984,6 +1023,7 @@
     slideNode.hidden = false;
     experience.classList.toggle('experience--esports-bg', item.number === '03');
     experience.classList.toggle('experience--nfs-bg', item.number === '01');
+    experience.classList.toggle('experience--gta-bg', item.number === '02');
     slideNode.classList.toggle('slide--metrics', ['metrics', 'launch-scale', 'launch-showcase'].includes(item.visual?.type));
     slideNode.classList.toggle('slide--esports-bg', item.number === '03');
     slideNode.classList.toggle('slide--launch-sequence', item.visual?.type === 'launch-sequence');
@@ -1347,25 +1387,23 @@
         break;
       }
       case 'camera-cards': {
-        visual.cards.forEach((entry, index) => {
+        const list = makeElement('div', 'camera-views__list');
+        list.setAttribute('role', 'group');
+        list.setAttribute('aria-label', 'Camera views');
+        visual.cards.forEach((entry) => {
           const card = makeElement('button', `camera-card camera-card--${entry.id}`);
           card.type = 'button';
-          card.setAttribute('aria-haspopup', 'dialog');
-          card.setAttribute('aria-label', `${entry.title}. ${entry.view}. ${entry.description} ${entry.clip} Open clip.`);
           card.dataset.camera = entry.id;
-
-          const poster = makeCameraPoster(entry, index);
+          if (entry.image) card.style.setProperty('--camera-card-image', `url("${entry.image}")`);
+          card.setAttribute('aria-pressed', 'false');
           const copy = makeElement('span', 'camera-card__copy');
-          copy.append(
-            makeElement('span', 'camera-card__title', entry.title),
-            makeElement('span', 'camera-card__view', entry.view),
-            makeElement('span', 'camera-card__description', entry.description),
-            makeElement('span', 'camera-card__clip', entry.clip),
-            makeElement('span', 'camera-card__play', 'OPEN CLIP  ↗')
-          );
-          card.append(poster, copy);
-          root.append(card);
+          copy.append(makeElement('span', 'camera-card__title', entry.title), makeElement('span', 'camera-card__view', entry.description));
+          card.append(copy);
+          list.append(card);
         });
+        const preview = makeElement('div', 'camera-views__preview');
+        preview.setAttribute('role', 'region');
+        root.append(list, preview);
         break;
       }
       case 'spotlight': {
@@ -1406,53 +1444,153 @@
         break;
       }
       case 'mood-carousel': {
+        const tabs = makeElement('div', 'mood-carousel__tabs');
+        tabs.setAttribute('role', 'tablist');
+        tabs.setAttribute('aria-label', 'Choose a game');
         const viewport = makeElement('div', 'mood-carousel__viewport');
-        const items = makeElement('div', 'mood-carousel__items');
-        visual.games.forEach((game, index) => {
-          const item = makeElement('section', 'mood-carousel__item');
-          item.hidden = index !== 0;
-          item.setAttribute('aria-label', `${game.title}, game ${index + 1} of ${visual.games.length}`);
-          const player = makeElement('iframe', 'mood-carousel__video');
-          player.title = game.videoTitle;
-          player.loading = index === 0 ? 'eager' : 'lazy';
-          player.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
-          player.referrerPolicy = 'strict-origin-when-cross-origin';
-          player.allowFullscreen = true;
-          player.dataset.embedSrc = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(game.youtubeId)}?controls=1&rel=0&playsinline=1`;
-          if (index === 0) player.src = player.dataset.embedSrc;
-          item.append(player);
-          items.append(item);
-        });
-        viewport.append(items);
+        const panels = [];
+        const createPoll = (game, gameIndex, kind) => {
+          const poll = makeElement('section', `mood-carousel__poll mood-carousel__poll--${kind}`);
+          poll.dataset.kind = kind;
+          poll.setAttribute('aria-label', `${game.title} mood question after ${kind === 'local' ? 'local clip' : 'YouTube video'}`);
+          poll.append(
+            makeElement('span', 'mood-carousel__poll-kicker', kind === 'local' ? 'CLIP 1 / 2 - YOUR VIBE' : 'CLIP 2 / 2 - YOUR VIBE'),
+            makeElement('h3', 'mood-carousel__question-title', 'What vibe did you feel?'),
+            makeElement('p', 'mood-carousel__poll-hint', 'No right answer. Pick the feeling you got.')
+          );
+          const choices = makeElement('div', 'mood-carousel__choices');
+          choices.setAttribute('role', 'group');
+          choices.setAttribute('aria-label', 'Choose the vibe you felt');
+          [
+            'PLAYFUL / WARM',
+            'TENSE / UNEASY',
+            'CURIOUS / MYSTERIOUS',
+            'GRAND / AWE-INSPIRING'
+          ].forEach((label, choiceIndex) => {
+            const choice = makeElement('button', 'mood-carousel__choice');
+            choice.type = 'button';
+            choice.dataset.choiceIndex = String(choiceIndex);
+            choice.setAttribute('aria-pressed', 'false');
+            choice.append(
+              makeElement('span', 'mood-carousel__choice-letter', String.fromCharCode(65 + choiceIndex)),
+              makeElement('span', 'mood-carousel__choice-label', label)
+            );
+            choices.append(choice);
+          });
+          const status = makeElement('p', 'mood-carousel__vote-status');
+          status.setAttribute('aria-live', 'polite');
+          status.hidden = true;
+          const skip = makeElement('button', 'mood-carousel__skip-vote', 'SKIP THIS VOTE');
+          skip.type = 'button';
+          const continueButton = makeElement('button', 'mood-carousel__next-step');
+          continueButton.type = 'button';
+          continueButton.textContent = kind === 'local' ? 'PLAY YOUTUBE VIDEO' : 'DONE WITH THIS GAME';
+          poll.append(choices, status, skip, continueButton);
+          return poll;
+        };
 
-        const footer = makeElement('div', 'mood-carousel__footer');
-        const caption = makeElement('div', 'mood-carousel__caption');
-        caption.append(
-          makeElement('span', 'mood-carousel__count', `01 / ${String(visual.games.length).padStart(2, '0')}`),
-          makeElement('h3', 'mood-carousel__title', visual.games[0]?.title || '')
-        );
-        const controls = makeElement('div', 'mood-carousel__controls');
-        const previous = makeElement('button', 'mood-carousel__arrow');
-        previous.type = 'button';
-        previous.setAttribute('aria-label', 'Previous game');
-        previous.append(makeMaterialIcon('arrow_back', 'material-icon'));
-        const dots = makeElement('div', 'mood-carousel__dots');
-        dots.setAttribute('role', 'group');
-        dots.setAttribute('aria-label', 'Choose a game video');
-        const next = makeElement('button', 'mood-carousel__arrow');
-        next.type = 'button';
-        next.setAttribute('aria-label', 'Next game');
-        next.append(makeMaterialIcon('arrow_forward', 'material-icon'));
-        visual.games.forEach((game, index) => {
-          const dot = makeElement('button', 'mood-carousel__dot');
-          dot.type = 'button';
-          dot.setAttribute('aria-label', `Show ${game.title}`);
-          dot.setAttribute('aria-pressed', String(index === 0));
-          dots.append(dot);
+        visual.games.forEach((game, gameIndex) => {
+          const tab = makeElement('button', 'mood-carousel__tab', game.title);
+          tab.type = 'button';
+          tab.id = `mood-game-tab-${gameIndex}`;
+          tab.setAttribute('role', 'tab');
+          tab.setAttribute('aria-controls', `mood-game-panel-${gameIndex}`);
+          tab.setAttribute('aria-selected', String(gameIndex === 0));
+          tab.tabIndex = gameIndex === 0 ? 0 : -1;
+          tabs.append(tab);
+
+          const panel = makeElement('section', 'mood-carousel__panel');
+          panel.id = `mood-game-panel-${gameIndex}`;
+          panel.setAttribute('role', 'tabpanel');
+          panel.setAttribute('aria-labelledby', tab.id);
+          panel.hidden = gameIndex !== 0;
+          panel.dataset.gameIndex = String(gameIndex);
+
+          const localStage = makeElement('section', 'mood-carousel__media-stage mood-carousel__media-stage--local');
+          localStage.dataset.kind = 'local';
+          localStage.append(makeElement('span', 'mood-carousel__clip-kind', game.localClipTitle || 'LOCAL CLIP / 1 OF 2'));
+          if (game.localClipNotice) {
+            localStage.classList.add('mood-carousel__media-stage--notice');
+            localStage.append(makeElement('p', 'mood-carousel__content-note', game.localClipNotice));
+          }
+          const localFrame = makeElement('div', 'mood-carousel__frame');
+          const localVideo = makeElement('video', 'mood-carousel__local-video');
+          localVideo.playsInline = true;
+          localVideo.preload = 'none';
+          localVideo.volume = game.localClipNotice ? 0.35 : 1;
+          localVideo.setAttribute('aria-label', game.localClipTitle || `${game.title} local gameplay clip`);
+          const source = makeElement('source');
+          source.dataset.src = game.localClip;
+          source.type = 'video/mp4';
+          localVideo.append(source);
+          const localPlay = makeElement('button', 'mood-carousel__play');
+          localPlay.type = 'button';
+          localPlay.dataset.action = 'play-local';
+          localPlay.setAttribute('aria-label', `Play ${game.title} local clip`);
+          localPlay.append(makeMaterialIcon('play_arrow', 'material-icon'), makeElement('span', '', 'PLAY'));
+          const localAsk = makeElement('button', 'mood-carousel__skip-question');
+          localAsk.type = 'button';
+          localAsk.dataset.action = 'skip-question-local';
+          localAsk.textContent = 'SKIP TO QUESTION';
+          localAsk.hidden = true;
+          const missing = makeElement('div', 'mood-carousel__missing');
+          missing.hidden = true;
+          missing.append(
+            makeElement('span', 'mood-carousel__missing-label', 'LOCAL CLIP NOT AVAILABLE'),
+            makeElement('p', 'mood-carousel__missing-copy', 'Add an approved clip here, then play the YouTube video.'),
+            makeElement('code', 'mood-carousel__missing-file', game.localClipName || 'Local clip file')
+          );
+          const skipLocal = makeElement('button', 'mood-carousel__skip-local', 'CONTINUE TO YOUTUBE');
+          skipLocal.type = 'button';
+          skipLocal.dataset.action = 'skip-local';
+          skipLocal.hidden = true;
+          localFrame.append(localVideo, localPlay, missing, skipLocal);
+          localStage.append(localFrame, localAsk);
+          const localPoll = createPoll(game, gameIndex, 'local');
+          localPoll.hidden = true;
+
+          const youtubeStage = makeElement('section', 'mood-carousel__media-stage mood-carousel__media-stage--youtube');
+          youtubeStage.dataset.kind = 'youtube';
+          youtubeStage.hidden = true;
+          youtubeStage.append(makeElement('span', 'mood-carousel__clip-kind', 'YOUTUBE VIDEO / 2 OF 2'));
+          const youtubeFrame = makeElement('div', 'mood-carousel__frame');
+          const youtubeVideo = makeElement('iframe', 'mood-carousel__video');
+          youtubeVideo.id = `mood-youtube-player-${gameIndex}`;
+          youtubeVideo.title = game.videoTitle;
+          youtubeVideo.loading = 'lazy';
+          youtubeVideo.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+          youtubeVideo.referrerPolicy = 'strict-origin-when-cross-origin';
+          youtubeVideo.allowFullscreen = true;
+          const playerOrigin = ['http:', 'https:'].includes(window.location.protocol)
+            ? `&origin=${encodeURIComponent(window.location.origin)}`
+            : '';
+          youtubeVideo.dataset.embedSrc = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(game.youtubeId)}?controls=1&rel=0&playsinline=1&enablejsapi=1${playerOrigin}`;
+          const youtubePlay = makeElement('button', 'mood-carousel__play');
+          youtubePlay.type = 'button';
+          youtubePlay.disabled = true;
+          youtubePlay.dataset.action = 'play-youtube';
+          youtubePlay.setAttribute('aria-label', `Play ${game.videoTitle}`);
+          youtubePlay.append(makeMaterialIcon('play_arrow', 'material-icon'), makeElement('span', '', 'LOADING VIDEO'));
+          const youtubeAsk = makeElement('button', 'mood-carousel__skip-question');
+          youtubeAsk.type = 'button';
+          youtubeAsk.dataset.action = 'skip-question';
+          youtubeAsk.textContent = 'SKIP TO QUESTION';
+          youtubeAsk.hidden = true;
+          youtubeFrame.append(youtubeVideo, youtubePlay);
+          youtubeStage.append(youtubeFrame, youtubeAsk);
+          const youtubePoll = createPoll(game, gameIndex, 'youtube');
+          youtubePoll.hidden = true;
+
+          const done = makeElement('div', 'mood-carousel__done');
+          done.hidden = true;
+          done.append(
+            makeElement('span', 'mood-carousel__poll-kicker', 'VIBE CHECK COMPLETE'),
+            makeElement('h3', 'mood-carousel__question-title', 'Choose another game above.')
+          );
+          panel.append(localStage, localPoll, youtubeStage, youtubePoll, done);
+          viewport.append(panel);
         });
-        controls.append(previous, dots, next);
-        footer.append(caption, controls);
-        root.append(viewport, footer);
+        root.append(tabs, viewport);
         break;
       }
       case 'choices': {
@@ -1636,127 +1774,371 @@
   }
 
   function bindCameraCards(root, entries) {
-    let activePlayer = null;
     const cards = [...root.querySelectorAll('.camera-card')];
+    const preview = root.querySelector('.camera-views__preview');
     const listeners = [];
+    const show = (index) => {
+      const entry = entries[index];
+      const previousVideo = preview.querySelector('video');
+      previousVideo?.pause();
+      preview.replaceChildren(makeCameraPoster(entry, index));
+      if (entry.previewImage) {
+        const image = makeElement('img', 'camera-views__still');
+        image.src = entry.previewImage;
+        image.alt = '';
+        preview.append(image);
+      }
+      preview.setAttribute('aria-label', `${entry.title} example`);
+      cards.forEach((card, cardIndex) => card.setAttribute('aria-pressed', String(cardIndex === index)));
+      if (entry.video) {
+        const video = makeElement('video', 'camera-views__video');
+        video.src = entry.video;
+        video.muted = true;
+        video.defaultMuted = true;
+        video.loop = true;
+        video.playsInline = true;
+        video.setAttribute('aria-hidden', 'true');
+        video.addEventListener('loadeddata', () => video.classList.add('is-ready'));
+        preview.append(video);
+        if (!reducedMotion) video.play()?.catch(() => {});
+      }
+    };
     cards.forEach((card, index) => {
-      const open = () => {
-        activePlayer?.close();
-        const player = createCameraVideoOverlay(entries[index], index, () => {
-          card.classList.remove('is-open');
-          if (activePlayer === player) activePlayer = null;
-        });
-        activePlayer = player;
-        card.classList.add('is-open');
-        root.append(player.dialog);
-        player.dialog.showModal();
-        player.start();
-      };
-      card.addEventListener('click', open);
-      listeners.push(() => card.removeEventListener('click', open));
+      const select = () => show(index);
+      card.addEventListener('click', select);
+      listeners.push(() => card.removeEventListener('click', select));
     });
-
+    show(0);
     return () => {
       listeners.forEach((remove) => remove());
-      activePlayer?.close();
-      cards.forEach((card) => card.classList.remove('is-open'));
+      preview.querySelector('video')?.pause();
     };
   }
 
   function bindMoodCarousel(root, games) {
-    const items = [...root.querySelectorAll('.mood-carousel__item')];
-    const players = items.map((item) => item.querySelector('.mood-carousel__video'));
-    const dots = [...root.querySelectorAll('.mood-carousel__dot')];
-    const count = root.querySelector('.mood-carousel__count');
-    const title = root.querySelector('.mood-carousel__title');
-    const previous = root.querySelector('.mood-carousel__arrow[aria-label="Previous game"]');
-    const next = root.querySelector('.mood-carousel__arrow[aria-label="Next game"]');
-    let activeIndex = 0;
+    const tabs = [...root.querySelectorAll('.mood-carousel__tab')];
+    const panels = [...root.querySelectorAll('.mood-carousel__panel')];
+    const states = games.map(() => ({ mode: 'local', votes: { local: null, youtube: null }, localError: false, transitionTimer: null }));
+    const youtubePlayers = Array(games.length).fill(null);
+    const youtubeReady = Array(games.length).fill(false);
+    const youtubePromises = Array(games.length).fill(null);
+    const refs = panels.map((panel) => ({
+      localStage: panel.querySelector('.mood-carousel__media-stage--local'),
+      localVideo: panel.querySelector('.mood-carousel__local-video'),
+      localPlay: panel.querySelector('[data-action="play-local"]'),
+      localAsk: panel.querySelector('[data-action="skip-question-local"]'),
+      missing: panel.querySelector('.mood-carousel__missing'),
+      skipLocal: panel.querySelector('[data-action="skip-local"]'),
+      localPoll: panel.querySelector('.mood-carousel__poll--local'),
+      youtubeStage: panel.querySelector('.mood-carousel__media-stage--youtube'),
+      youtubeFrame: panel.querySelector('.mood-carousel__video'),
+      youtubePlay: panel.querySelector('[data-action="play-youtube"]'),
+      youtubeAsk: panel.querySelector('[data-action="skip-question"]'),
+      youtubePoll: panel.querySelector('.mood-carousel__poll--youtube'),
+      done: panel.querySelector('.mood-carousel__done')
+    }));
+    let activeIndex = -1;
+    let disposed = false;
     const listeners = [];
     const listen = (target, type, handler) => {
       target.addEventListener(type, handler);
       listeners.push(() => target.removeEventListener(type, handler));
     };
 
-    const show = (index) => {
-      activeIndex = (index + games.length) % games.length;
-      items.forEach((item, itemIndex) => {
-        const active = itemIndex === activeIndex;
-        const player = players[itemIndex];
-        item.hidden = !active;
-        const source = player.getAttribute('src');
-        if (active && source !== player.dataset.embedSrc) player.src = player.dataset.embedSrc;
-        else if (!active && source && source !== 'about:blank') player.src = 'about:blank';
-        dots[itemIndex].setAttribute('aria-pressed', String(active));
+    const updatePoll = (index, kind) => {
+      const poll = kind === 'local' ? refs[index].localPoll : refs[index].youtubePoll;
+      const answer = states[index].votes[kind];
+      poll.querySelectorAll('.mood-carousel__choice').forEach((choice) => {
+        const label = choice.querySelector('.mood-carousel__choice-label').textContent;
+        choice.setAttribute('aria-pressed', String(answer === label));
+        choice.disabled = Boolean(answer && answer !== 'skipped');
       });
-      count.textContent = `${String(activeIndex + 1).padStart(2, '0')} / ${String(games.length).padStart(2, '0')}`;
-      title.textContent = games[activeIndex].title;
+      const status = poll.querySelector('.mood-carousel__vote-status');
+      status.hidden = !answer;
+      if (answer === 'skipped') status.textContent = 'VOTE SKIPPED';
+      else if (answer) status.textContent = 'VOTE LOCKED / ' + answer;
+      poll.querySelector('.mood-carousel__skip-vote').hidden = Boolean(answer);
+      poll.querySelector('.mood-carousel__next-step').hidden = !answer;
     };
 
-    listen(previous, 'click', () => show(activeIndex - 1));
-    listen(next, 'click', () => show(activeIndex + 1));
-    dots.forEach((dot, index) => listen(dot, 'click', () => show(index)));
+    const transitionToQuestion = (index, kind) => {
+      const state = states[index];
+      const ref = refs[index];
+      if (activeIndex !== index || state.mode !== kind || state.transitionTimer) return;
+      if (kind === 'local') ref.localVideo.pause();
+      else youtubePlayers[index]?.pauseVideo();
+      const stage = kind === 'local' ? ref.localStage : ref.youtubeStage;
+      stage.classList.add('is-fading');
+      state.transitionTimer = setTimeout(() => {
+        state.transitionTimer = null;
+        if (state.mode !== kind) return;
+        state.mode = kind + '-poll';
+        ref.localStage.hidden = state.mode !== 'local';
+        ref.localPoll.hidden = state.mode !== 'local-poll';
+        ref.youtubeStage.hidden = state.mode !== 'youtube';
+        ref.youtubePoll.hidden = state.mode !== 'youtube-poll';
+        ref.done.hidden = state.mode !== 'done';
+        const poll = kind === 'local' ? ref.localPoll : ref.youtubePoll;
+        updatePoll(index, kind);
+        if (activeIndex === index) {
+          poll.classList.remove('is-entering');
+          void poll.offsetWidth;
+          poll.classList.add('is-entering');
+          setTimeout(() => poll.classList.remove('is-entering'), 520);
+          $('live-message').textContent = 'Mood question for ' + games[index].title + '. What vibe did you feel?';
+        }
+      }, 420);
+    };
+
+    const ensureYoutubePlayer = (index) => {
+      if (youtubeReady[index]) return Promise.resolve(youtubePlayers[index]);
+      if (youtubePromises[index]) return youtubePromises[index];
+      youtubePromises[index] = loadYouTubeIframeApi().then((api) => {
+        if (!api || disposed) return null;
+        return new Promise((resolve) => {
+          try {
+            youtubePlayers[index] = new api.Player(refs[index].youtubeFrame, {
+              events: {
+                onReady: (event) => {
+                  youtubeReady[index] = true;
+                  resolve(event.target);
+                  if (states[index].mode === 'youtube') {
+                    refs[index].youtubePlay.disabled = false;
+                    refs[index].youtubePlay.querySelector('span').textContent = 'PLAY';
+                  }
+                },
+                onStateChange: (event) => {
+                  if (event.data === api.PlayerState.ENDED && activeIndex === index && states[index].mode === 'youtube') {
+                    transitionToQuestion(index, 'youtube');
+                  }
+                },
+                onError: () => {
+                  refs[index].youtubePlay.disabled = false;
+                  refs[index].youtubePlay.querySelector('span').textContent = 'PLAY VIDEO';
+                  resolve(null);
+                }
+              }
+            });
+          } catch {
+            resolve(null);
+          }
+        });
+      }).catch(() => null);
+      return youtubePromises[index];
+    };
+
+    const setMode = (index, mode, entering = false) => {
+      const state = states[index];
+      const ref = refs[index];
+      state.mode = mode;
+      ref.localStage.hidden = mode !== 'local';
+      ref.localPoll.hidden = mode !== 'local-poll';
+      ref.youtubeStage.hidden = mode !== 'youtube';
+      ref.youtubePoll.hidden = mode !== 'youtube-poll';
+      ref.done.hidden = mode !== 'done';
+      ref.localStage.classList.remove('is-fading');
+      ref.youtubeStage.classList.remove('is-fading');
+
+      if (mode === 'local') {
+        if (state.localError) {
+          ref.localVideo.hidden = true;
+          ref.missing.hidden = false;
+          ref.skipLocal.hidden = false;
+          ref.localPlay.hidden = true;
+        } else {
+          const source = ref.localVideo.querySelector('source');
+          if (!source.getAttribute('src')) {
+            source.src = source.dataset.src;
+            ref.localVideo.load();
+          }
+          ref.localVideo.hidden = false;
+          ref.localVideo.controls = false;
+          ref.missing.hidden = true;
+          ref.skipLocal.hidden = true;
+          ref.localPlay.hidden = false;
+          ref.localPlay.disabled = false;
+          ref.localPlay.querySelector('span').textContent = 'PLAY';
+        }
+      } else if (mode === 'local-poll') {
+        updatePoll(index, 'local');
+        if (entering && activeIndex === index) {
+          ref.localPoll.classList.remove('is-entering');
+          void ref.localPoll.offsetWidth;
+          ref.localPoll.classList.add('is-entering');
+          setTimeout(() => ref.localPoll.classList.remove('is-entering'), 520);
+        }
+      } else if (mode === 'youtube') {
+        if (ref.youtubeFrame.getAttribute('src') !== ref.youtubeFrame.dataset.embedSrc) {
+          ref.youtubeFrame.src = ref.youtubeFrame.dataset.embedSrc;
+        }
+        ref.youtubeStage.classList.remove('is-playing');
+        ref.youtubePlay.hidden = false;
+        ref.youtubePlay.disabled = true;
+        ref.youtubePlay.querySelector('span').textContent = 'LOADING VIDEO';
+        ref.youtubeAsk.hidden = true;
+        ensureYoutubePlayer(index).then((player) => {
+          if (disposed || state.mode !== 'youtube') return;
+          ref.youtubePlay.disabled = false;
+          ref.youtubePlay.querySelector('span').textContent = player ? 'PLAY' : 'PLAY VIDEO';
+        });
+      } else if (mode === 'youtube-poll') {
+        updatePoll(index, 'youtube');
+        if (entering && activeIndex === index) {
+          ref.youtubePoll.classList.remove('is-entering');
+          void ref.youtubePoll.offsetWidth;
+          ref.youtubePoll.classList.add('is-entering');
+          setTimeout(() => ref.youtubePoll.classList.remove('is-entering'), 520);
+        }
+      }
+    };
+
+    const resetVideoForTab = (index) => {
+      const ref = refs[index];
+      const video = ref.localVideo;
+      video.pause();
+      if (Number.isFinite(video.duration)) video.currentTime = 0;
+      video.controls = false;
+      ref.localPlay.hidden = false;
+      ref.localAsk.hidden = true;
+      ref.localStage.classList.remove('is-playing', 'is-fading');
+
+      if (youtubePlayers[index] && youtubeReady[index]) {
+        youtubePlayers[index].pauseVideo();
+        youtubePlayers[index].seekTo(0, true);
+      }
+      ref.youtubePlay.hidden = false;
+      ref.youtubeAsk.hidden = true;
+      ref.youtubeStage.classList.remove('is-playing', 'is-fading');
+    };
+
+    const selectGame = (index, focusTab = false, userAction = false) => {
+      if (index < 0 || index >= games.length || index === activeIndex) return;
+      if (activeIndex >= 0) {
+        const previous = activeIndex;
+        if (states[previous].transitionTimer) {
+          clearTimeout(states[previous].transitionTimer);
+          states[previous].transitionTimer = null;
+        }
+        resetVideoForTab(previous);
+      }
+      activeIndex = index;
+      tabs.forEach((tab, tabIndex) => {
+        const selected = tabIndex === activeIndex;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        panels[tabIndex].hidden = !selected;
+      });
+      if (focusTab) tabs[activeIndex].focus({ preventScroll: true });
+      setMode(activeIndex, states[activeIndex].mode);
+      if (userAction) tick();
+    };
+
+    panels.forEach((panel, index) => {
+      const ref = refs[index];
+      listen(ref.localVideo, 'ended', () => transitionToQuestion(index, 'local'));
+      listen(ref.localVideo, 'error', () => {
+        states[index].localError = true;
+        ref.localVideo.hidden = true;
+        ref.missing.hidden = false;
+        ref.localPlay.hidden = true;
+        ref.localAsk.hidden = true;
+        ref.skipLocal.hidden = false;
+      });
+      listen(ref.localPlay, 'click', () => {
+        ref.localVideo.controls = true;
+        ref.localVideo.play()?.then(() => {
+          ref.localStage.classList.add('is-playing');
+          ref.localPlay.hidden = true;
+          ref.localAsk.hidden = false;
+        }).catch(() => {
+          ref.localVideo.controls = false;
+          ref.localPlay.hidden = false;
+        });
+      });
+      listen(ref.localAsk, 'click', () => transitionToQuestion(index, 'local'));
+      listen(ref.skipLocal, 'click', () => setMode(index, 'youtube', true));
+      listen(ref.youtubeAsk, 'click', () => transitionToQuestion(index, 'youtube'));
+      listen(ref.youtubePlay, 'click', () => {
+        ref.youtubeStage.classList.add('is-playing');
+        ref.youtubePlay.hidden = true;
+        ref.youtubeAsk.hidden = false;
+        if (youtubePlayers[index] && youtubeReady[index]) youtubePlayers[index].playVideo();
+        else refs[index].youtubeFrame.contentWindow?.postMessage(
+          JSON.stringify({ event: 'command', func: 'playVideo', args: [] }),
+          'https://www.youtube-nocookie.com'
+        );
+      });
+
+      ['local', 'youtube'].forEach((kind) => {
+        const poll = kind === 'local' ? ref.localPoll : ref.youtubePoll;
+        poll.querySelectorAll('.mood-carousel__choice').forEach((choice) => listen(choice, 'click', () => {
+          states[index].votes[kind] = choice.querySelector('.mood-carousel__choice-label').textContent;
+          updatePoll(index, kind);
+        }));
+        listen(poll.querySelector('.mood-carousel__skip-vote'), 'click', () => {
+          states[index].votes[kind] = 'skipped';
+          updatePoll(index, kind);
+        });
+        listen(poll.querySelector('.mood-carousel__next-step'), 'click', () => {
+          if (kind === 'local') setMode(index, 'youtube', true);
+          else setMode(index, 'done', true);
+        });
+      });
+    });
+
+    tabs.forEach((tab, index) => listen(tab, 'click', () => selectGame(index, false, true)));
     listen(root, 'keydown', (event) => {
-      if (event.key === 'ArrowLeft') {
+      if (event.target.closest?.('video')) {
+        event.stopPropagation();
+        return;
+      }
+      if (event.target.closest?.('[role="tab"]') && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
         event.preventDefault();
-        show(activeIndex - 1);
-      } else if (event.key === 'ArrowRight') {
-        event.preventDefault();
-        show(activeIndex + 1);
+        event.stopPropagation();
+        const delta = event.key === 'ArrowRight' ? 1 : -1;
+        selectGame((activeIndex + delta + games.length) % games.length, true, true);
       }
     });
 
-    dots.forEach((dot, index) => dot.setAttribute('aria-pressed', String(index === activeIndex)));
-    return () => {
+    activeIndex = -1;
+    selectGame(0);
+    const cleanup = () => {
+      disposed = true;
       listeners.forEach((remove) => remove());
-      players.forEach((player) => {
-        if (player.getAttribute('src')) player.src = 'about:blank';
+      states.forEach((state) => { if (state.transitionTimer) clearTimeout(state.transitionTimer); });
+      panels.forEach((panel) => panel.querySelector('.mood-carousel__local-video')?.pause());
+      youtubePlayers.forEach((player) => {
+        try { player?.destroy(); } catch { /* The iframe is removed with its slide. */ }
+      });
+      panels.forEach((panel) => {
+        const iframe = panel.querySelector('.mood-carousel__video');
+        if (iframe.getAttribute('src')) iframe.src = 'about:blank';
       });
     };
+    return cleanup;
   }
-
   function createCameraVideoOverlay(entry, index, onDialogClosed) {
     const id = `camera-video-${entry.id}`;
     const dialog = makeElement('dialog', `camera-video-overlay camera-video-overlay--${entry.id}`);
     dialog.setAttribute('aria-labelledby', `${id}-title`);
     const shell = makeElement('div', 'camera-video-overlay__shell');
     const header = makeElement('header', 'camera-video-overlay__header');
-    const heading = makeElement('div', 'camera-video-overlay__heading');
     const title = makeElement('h2', 'camera-video-overlay__title', entry.title);
     title.id = `${id}-title`;
-    heading.append(
-      makeElement('p', 'camera-video-overlay__eyebrow', `CAMERA VIEW · EXAMPLE 0${index + 1}`),
-      title
-    );
     const closeButton = makeElement('button', 'camera-video-overlay__close', 'CLOSE');
     closeButton.type = 'button';
     closeButton.setAttribute('aria-label', 'Close video and return to the slide');
-    header.append(heading, closeButton);
+    header.append(title, closeButton);
 
     const player = makeElement('div', 'camera-video-overlay__player');
-    const poster = makeCameraPoster(entry, index);
-    const status = makeElement('div', 'camera-video-overlay__status');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-live', 'polite');
-    player.append(poster);
-
+    player.append(makeCameraPoster(entry, index));
     let video = null;
-    let progress = null;
-    let timeReadout = null;
-    let playButton = null;
-    let volumeButton = null;
-    let volumeSlider = null;
-    const clipLimit = 16;
-    let clipDuration = clipLimit;
-    let previousVolume = .5;
-    let removeFullscreenListener = () => {};
     if (entry.video) {
       video = makeElement('video', 'camera-video-overlay__video');
       video.muted = true;
       video.defaultMuted = true;
-      video.volume = previousVolume;
       video.playsInline = true;
-      video.loop = false;
+      video.loop = true;
       video.preload = 'metadata';
       video.setAttribute('aria-label', `${entry.title} camera view example`);
       const source = makeElement('source');
@@ -1764,190 +2146,36 @@
       source.type = 'video/mp4';
       video.append(source);
       player.append(video);
-    } else {
-      const sourceSlot = makeElement('div', 'camera-video-overlay__source-slot');
-      sourceSlot.append(
-        makeElement('span', 'camera-video-overlay__source-label', 'VIDEO SOURCE SLOT'),
-        makeElement('code', 'camera-video-overlay__source-name', entry.sourceSlot)
-      );
-      player.append(sourceSlot);
+      video.addEventListener('loadeddata', () => player.classList.add('camera-video-overlay__player--has-frame'));
+      video.addEventListener('timeupdate', () => { if (video.currentTime >= 16) video.currentTime = 0; });
+      video.addEventListener('error', () => player.classList.add('camera-video-overlay__player--source-error'));
     }
-    player.append(status);
-
-    const controls = makeElement('div', 'camera-video-overlay__controls');
-    playButton = makeElement('button', 'camera-video-overlay__control camera-video-overlay__play', 'PLAY');
-    playButton.type = 'button';
-    playButton.setAttribute('aria-label', 'Play clip');
-    progress = makeElement('input', 'camera-video-overlay__timeline');
-    progress.type = 'range';
-    progress.min = '0';
-    progress.max = '1000';
-    progress.value = '0';
-    progress.disabled = Boolean(video);
-    progress.setAttribute('aria-label', 'Clip timeline');
-    timeReadout = makeElement('span', 'camera-video-overlay__time', `00:00 / 00:${String(clipLimit).padStart(2, '0')}`);
-    volumeButton = makeElement('button', 'camera-video-overlay__control camera-video-overlay__volume-toggle', 'SOUND OFF');
-    volumeButton.type = 'button';
-    volumeButton.setAttribute('aria-label', 'Turn sound on');
-    volumeButton.setAttribute('aria-pressed', 'false');
-    volumeSlider = makeElement('input', 'camera-video-overlay__volume');
-    volumeSlider.type = 'range';
-    volumeSlider.min = '0';
-    volumeSlider.max = '1';
-    volumeSlider.step = '.05';
-    volumeSlider.value = String(previousVolume);
-    volumeSlider.setAttribute('aria-label', 'Volume');
-    const fullscreenButton = makeElement('button', 'camera-video-overlay__control camera-video-overlay__fullscreen', 'FULLSCREEN');
-    fullscreenButton.type = 'button';
-    fullscreenButton.setAttribute('aria-label', 'Enter fullscreen');
-    controls.append(playButton, progress, timeReadout, volumeButton, volumeSlider, fullscreenButton);
-    if (video) player.append(controls);
-    else {
-      controls.classList.add('camera-video-overlay__controls--placeholder');
-      playButton.disabled = true;
-      progress.disabled = true;
-      volumeButton.disabled = true;
-      volumeSlider.disabled = true;
-      timeReadout.textContent = '--:-- / --:--';
-      controls.append(fullscreenButton);
-      player.append(controls);
-      status.textContent = `SOURCE SLOT · ${entry.sourceName}`;
-    }
-
-    const caption = makeElement('div', 'camera-video-overlay__caption');
-    caption.append(
-      makeElement('span', 'camera-video-overlay__view', entry.view),
-      makeElement('span', 'camera-video-overlay__clip', entry.clip)
-    );
-    shell.append(header, player, caption);
+    shell.append(header, player);
     dialog.append(shell);
 
-    const formatTime = (seconds) => {
-      if (!Number.isFinite(seconds) || seconds < 0) return '00:00';
-      const total = Math.floor(seconds);
-      return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-    };
-    const updateTimeline = () => {
-      if (!video) return;
-      const current = Math.min(video.currentTime || 0, clipDuration);
-      progress.value = String(Math.round((current / Math.max(clipDuration, .01)) * 1000));
-      timeReadout.textContent = `${formatTime(current)} / ${formatTime(clipDuration)}`;
-    };
-    const updatePlayButton = () => {
-      if (!video) return;
-      playButton.textContent = video.paused ? 'PLAY' : 'PAUSE';
-      playButton.setAttribute('aria-label', video.paused ? 'Play clip' : 'Pause clip');
-    };
-    const updateVolumeButton = () => {
-      if (!video) return;
-      const soundOn = !video.muted && video.volume > 0;
-      volumeButton.textContent = soundOn ? 'SOUND ON' : 'SOUND OFF';
-      volumeButton.setAttribute('aria-label', soundOn ? 'Mute sound' : 'Turn sound on');
-      volumeButton.setAttribute('aria-pressed', String(soundOn));
-    };
-    const fullscreenChange = () => {
-      const isFullscreen = document.fullscreenElement === dialog;
-      fullscreenButton.textContent = isFullscreen ? 'EXIT FULLSCREEN' : 'FULLSCREEN';
-      fullscreenButton.setAttribute('aria-label', isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen');
-    };
     const close = () => {
       if (dialog.open) dialog.close();
       else dialog.remove();
     };
-    const dialogClosed = () => {
+    closeButton.addEventListener('click', close);
+    dialog.addEventListener('close', () => {
       video?.pause();
-      document.removeEventListener('fullscreenchange', fullscreenChange);
       dialog.remove();
       onDialogClosed();
-    };
-    closeButton.addEventListener('click', close);
-    dialog.addEventListener('close', dialogClosed, { once: true });
-    dialog.addEventListener('click', (event) => {
-      if (event.target === dialog) close();
-    });
-    document.addEventListener('fullscreenchange', fullscreenChange);
-    removeFullscreenListener = () => document.removeEventListener('fullscreenchange', fullscreenChange);
-
-    if (video) {
-      video.addEventListener('loadedmetadata', () => {
-        clipDuration = Number.isFinite(video.duration) ? Math.max(.1, Math.min(clipLimit, video.duration)) : clipLimit;
-        progress.disabled = false;
-        updateTimeline();
-      });
-      video.addEventListener('loadeddata', () => player.classList.add('camera-video-overlay__player--has-frame'));
-      video.addEventListener('timeupdate', () => {
-        if (video.currentTime >= clipDuration && !video.paused) {
-          video.pause();
-          video.currentTime = clipDuration;
-          status.textContent = 'CLIP COMPLETE · REPLAY OR CLOSE';
-        }
-        updateTimeline();
-      });
-      video.addEventListener('play', updatePlayButton);
-      video.addEventListener('pause', updatePlayButton);
-      video.addEventListener('ended', () => {
-        status.textContent = 'CLIP COMPLETE · REPLAY OR CLOSE';
-        updatePlayButton();
-      });
-      video.addEventListener('error', () => {
-        player.classList.add('camera-video-overlay__player--source-error');
-        progress.disabled = true;
-        status.textContent = `CLIP UNAVAILABLE · ${entry.sourceName}`;
-        updatePlayButton();
-      });
-      playButton.addEventListener('click', () => {
-        if (video.paused) {
-          if (video.currentTime >= clipDuration) video.currentTime = 0;
-          video.play()?.catch(() => { status.textContent = `CLIP UNAVAILABLE · ${entry.sourceName}`; });
-        } else video.pause();
-      });
-      progress.addEventListener('input', () => {
-        video.currentTime = (Number(progress.value) / 1000) * clipDuration;
-        updateTimeline();
-      });
-      volumeButton.addEventListener('click', () => {
-        if (video.muted || video.volume === 0) {
-          video.volume = previousVolume || .5;
-          video.muted = false;
-          volumeSlider.value = String(video.volume);
-        } else video.muted = true;
-        updateVolumeButton();
-      });
-      volumeSlider.addEventListener('input', () => {
-        video.volume = Number(volumeSlider.value);
-        previousVolume = video.volume || previousVolume;
-        video.muted = video.volume === 0;
-        updateVolumeButton();
-      });
-      updateVolumeButton();
-    }
-    fullscreenButton.addEventListener('click', () => {
-      if (document.fullscreenElement === dialog) document.exitFullscreen?.();
-      else {
-        const request = dialog.requestFullscreen?.();
-        request?.catch(() => {});
-      }
-    });
+    }, { once: true });
+    dialog.addEventListener('click', (event) => { if (event.target === dialog) close(); });
 
     return {
       dialog,
       start() {
         if (!video) return;
-        status.textContent = `PLAYING CLIP · MUTED · ${entry.sourceName}`;
         video.preload = 'auto';
         if (video.readyState > 0) video.currentTime = 0;
-        video.play()?.catch(() => {
-          status.textContent = `PLAYBACK UNAVAILABLE · ${entry.sourceName}`;
-          player.classList.add('camera-video-overlay__player--source-error');
-        });
+        video.play()?.catch(() => player.classList.add('camera-video-overlay__player--source-error'));
       },
       close() {
-        removeFullscreenListener();
         if (dialog.open) dialog.close();
-        else {
-          video?.pause();
-          dialog.remove();
-        }
+        else { video?.pause(); dialog.remove(); }
       }
     };
   }
@@ -2936,6 +3164,7 @@
   $('new-game').addEventListener('click', () => { tick(); showContentWarning(); });
   $('settings-open').addEventListener('click', () => { tick(); settingsPanel.showModal(); $('settings-close').focus(); });
   $('settings-close').addEventListener('click', () => { tick(); settingsPanel.close(); });
+  settingsPanel.addEventListener('close', syncLaunchChoice);
   $('interstitial-next').addEventListener('click', advanceDisclaimer);
   window.addEventListener('resize', syncDisclaimerMessageHeight);
   $('prev-slide').addEventListener('click', () => move(-1, true));
@@ -3066,7 +3295,10 @@
   });
   document.addEventListener('keydown', unlockUiAudio, { capture: true });
   launch.addEventListener('pointerout', () => window.requestAnimationFrame(syncLaunchChoice));
-  launch.addEventListener('focusin', syncLaunchChoice);
+  launch.addEventListener('focusin', (event) => {
+    syncLaunchChoice();
+    if (event.target.matches?.('.launch__choice:focus-visible')) hoverTick();
+  });
   launch.addEventListener('focusout', () => window.requestAnimationFrame(syncLaunchChoice));
   launch.querySelectorAll('.launch__choice').forEach((button) => {
     button.addEventListener('pointerdown', () => animateLaunchChoice(button, true, true));
