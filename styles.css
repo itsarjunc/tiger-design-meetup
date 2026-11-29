@@ -1744,7 +1744,7 @@ kbd { display: inline-flex; min-width: 28px; height: 26px; align-items: center; 
 
 /* Slide 2: the heading takes its natural height; comparison fills the rest. */
 @media (min-width: 761px) {
-  .slide.slide--launch-showcase { display: flex; flex-direction: column; align-items: stretch; height: 100%; }
+  .slide.slide--launch-showcase { display: flex; flex-direction: column; align-items: stretch; height: 100%; padding-bottom: var(--page-gutter); }
   .slide--launch-showcase .slide__copy h2 { order: -1; flex: 0 0 auto; }
   .slide--launch-showcase .slide__visual { display: flex; flex: 1 0 480px; height: auto; min-height: 480px; }
   .visual--launch-showcase { display: flex; flex: 1 1 auto; height: auto; min-height: 0; }
@@ -1759,8 +1759,8 @@ kbd { display: inline-flex; min-width: 28px; height: 26px; align-items: center; 
 
 @media (min-width: 761px) {
   .slide--launch-showcase .slide__visual {
-    flex: 0 0 auto;
-    height: max(480px, calc(100dvh - 134px - var(--page-gutter) - var(--page-gutter) - clamp(36px, 4.1vw, 66px) - clamp(12px, 1.8vh, 22px)));
+    flex: 1 0 480px;
+    height: auto;
   }
   .visual--launch-showcase, .launch-showcase__layout { height: 100%; }
 }

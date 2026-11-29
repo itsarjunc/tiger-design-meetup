@@ -20,7 +20,7 @@ Open the printed `http://127.0.0.1:4173` address. The production files are writt
 
 ## Controls
 
-- **LET'S START** or Enter shows a content disclaimer, then a headphone recommendation. After the final disclaimer, the muted favorite-game clip plays full-screen for six seconds, then shrinks into the opening slide as it is revealed. **Settings** opens from the title screen; **Credits** and **Quit to desktop** are decorative menu items with hover effects.
+- **LET'S START** or Enter shows a content disclaimer, then a headphone recommendation. After the final disclaimer, the Super Mario Bros. intro clip plays full-screen with its own audio for six seconds, then shrinks into the opening slide as it is revealed. **Settings** opens from the title screen; **Credits** and **Quit to desktop** are decorative menu items with hover effects.
 - On **“Why Does This Launch Feel So Big?”**, the GTA V and GTA VI cards, reference comparison, and GTA VI promo video appear automatically in the same layout. The video is muted and loops; a compact Miami-Dade caption includes the source-check reminder. Next, Space, and Right Arrow advance to the next slide.
 - The **game mood** moment shows four game tabs under its title. Each tab starts with a full-width local clip and a Play button; when playback ends, the clip fades into a four-choice vibe question. After that vote, the YouTube video plays the same way and leads to a second question. Votes stay in the current browser session and are not scored or sent anywhere.
 - Elsewhere, Left/Right arrows and Space move between moments; Home and End jump to the first and last.
@@ -28,9 +28,9 @@ Open the printed `http://127.0.0.1:4173` address. The production files are writt
 - `S` opens the source panel; `F` toggles fullscreen; `?` shows controls; Escape closes an overlay.
 - The small fullscreen icon in the top-right corner also toggles fullscreen from the title screen.
 - The audience interface does not show speaker notes; the authoritative script remains in `Final.md`.
-- Sound starts on. The favorite-game video stays muted while its separate intro track plays through the opening transition and fades as it shrinks into slide 1. Background music stays quiet on slide 1 and resumes after the GTA VI clip transition; the sound setting also controls UI cues. Browsers may block audible autoplay until the first title-screen interaction. Keyboard slide navigation remains silent.
+- Sound starts on. The Super Mario Bros. video uses its own audio through the opening transition, then fades to mute as it shrinks into slide 1. The video stays muted while it loops on slide 1. Background music fades in after the opening reveal and fades down for the GTA VI clip transition, then resumes; the sound setting also controls UI cues. Browsers may block audible autoplay until the first title-screen interaction. Keyboard slide navigation remains silent.
 - Reduced motion follows the system preference and can be changed in title-screen Settings.
-- The intro video loops on the title screen. The opening game clip is muted and loops on slide 1. Welcome audio stops after the disclaimers; some browsers defer audible autoplay until a user interacts with the title screen.
+- The intro video loops on the title screen. The Super Mario Bros. clip is muted and loops on slide 1 after its own audio fades out during the opening transition. Welcome audio stops after the disclaimers; some browsers defer audible autoplay until a user interacts with the title screen.
 
 ## Script mapping
 

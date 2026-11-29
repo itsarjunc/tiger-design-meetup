@@ -39,7 +39,6 @@
   const gtaTransitionEyebrow = $('gta-transition-eyebrow');
   const gtaTransitionTitle = $('gta-transition-title');
   const gtaTransitionSubtitle = $('gta-transition-subtitle');
-  const slide1IntroAudio = $('slide1-intro-audio');
   const backgroundMusic = $('background-music');
   const clickSound = new Audio('./assets/audio/ui/click.wav');
   const hoverSound = new Audio('./assets/audio/ui/hover.wav');
@@ -105,7 +104,6 @@
   let openingVideoFallbackTimer;
   let openingVideoStarted = false;
   let openingTransitionFinishing = false;
-  let slide1IntroEndingFadeStarted = false;
   let effortCardCleanup = null;
   let gameTypeCleanup = null;
   let cameraCardCleanup = null;
@@ -202,7 +200,6 @@
   clickSound.load();
   hoverSound.load();
   warningSound.load();
-  slide1IntroAudio.load();
   backgroundMusic.load();
   preloadUiSounds();
 
@@ -324,11 +321,11 @@
     gtaIntroVideo.muted = !soundOn;
     if (soundOn && !wasOn) {
       startIntroMedia();
-      if (isLoading && openingTransitionVideo) startSlide1IntroAudio(openingTransitionVideo);
+      if (isLoading && openingTransitionVideo) startOpeningVideoAudio(openingTransitionVideo);
       tick();
     } else if (!soundOn) {
       welcomeAudio.pause();
-      fadeOutSlide1IntroAudio(.25);
+      fadeOutOpeningVideoAudio(.25, openingTransitionVideo);
     }
     syncBackgroundMusic(.25);
   }
@@ -354,10 +351,11 @@
 
   function gameplayVideoIsPlaying() {
     if (isGtaTransitioning) return true;
-    const introAudioIsPlaying = !slide1IntroAudio.paused && !slide1IntroAudio.ended;
+    const audibleOpeningTransition = isLoading && openingTransitionVideo
+      && !openingTransitionVideo.paused && !openingTransitionVideo.ended && !openingTransitionVideo.muted;
     const audibleSlideVideoIsPlaying = [...experience.querySelectorAll('video')]
       .some((video) => !video.paused && !video.ended && !video.muted && video.volume > 0);
-    return introAudioIsPlaying || audibleSlideVideoIsPlaying;
+    return audibleOpeningTransition || audibleSlideVideoIsPlaying;
   }
 
   function shouldPlayBackgroundMusic() {
@@ -412,55 +410,34 @@
     });
   }
 
-  function startSlide1IntroAudio(openingVideo = openingTransitionVideo || slideNode.querySelector('.opening-video')) {
-    if (!soundOn || reducedMotion || openingVideo?.ended) return;
-    window.gsap?.killTweensOf(slide1IntroAudio);
-    slide1IntroAudio.pause();
-    slide1IntroEndingFadeStarted = false;
-    try { slide1IntroAudio.currentTime = openingVideo?.currentTime || 0; } catch { /* The track may still be loading. */ }
-    slide1IntroAudio.volume = 0;
-    try {
-      const playback = slide1IntroAudio.play();
-      playback?.catch(() => {
-        window.gsap?.killTweensOf(slide1IntroAudio);
-        slide1IntroAudio.pause();
-        slide1IntroAudio.volume = 0;
-      });
-    } catch {
-      slide1IntroAudio.pause();
-      return;
-    }
+  function startOpeningVideoAudio(video = openingTransitionVideo) {
+    if (!soundOn || reducedMotion || !video || video.ended) return;
+    window.gsap?.killTweensOf(video);
+    video.muted = false;
+    video.volume = 0;
     if (window.gsap) {
-      window.gsap.to(slide1IntroAudio, { volume: 1, duration: 1.5, ease: 'power1.out' });
-    } else slide1IntroAudio.volume = 1;
+      window.gsap.to(video, { volume: 1, duration: 1.5, ease: 'power1.out', overwrite: 'auto' });
+    } else video.volume = 1;
+    syncBackgroundMusic();
   }
 
-  function fadeSlide1IntroAudioNearEnd() {
-    const duration = slide1IntroAudio.duration;
-    if (slide1IntroEndingFadeStarted || slide1IntroAudio.paused || slide1IntroAudio.ended || !Number.isFinite(duration)) return;
-    const remaining = duration - slide1IntroAudio.currentTime;
-    if (remaining <= 2.4 && remaining > 0) {
-      slide1IntroEndingFadeStarted = true;
-      fadeOutSlide1IntroAudio(remaining);
-    }
-  }
-
-  function fadeOutSlide1IntroAudio(duration = 2.2) {
-    window.gsap?.killTweensOf(slide1IntroAudio);
-    const stop = () => {
-      slide1IntroAudio.pause();
-      slide1IntroAudio.volume = 0;
-      try { slide1IntroAudio.currentTime = 0; } catch { /* Resetting is optional while metadata loads. */ }
+  function fadeOutOpeningVideoAudio(duration = 2.2, video = openingTransitionVideo) {
+    if (!video) return;
+    window.gsap?.killTweensOf(video);
+    const mute = () => {
+      video.volume = 0;
+      video.muted = true;
+      syncBackgroundMusic();
     };
-    if (slide1IntroAudio.paused || slide1IntroAudio.volume === 0) {
-      stop();
+    if (video.muted || video.volume === 0) {
+      mute();
       return;
     }
     if (window.gsap && duration > 0) {
-      window.gsap.to(slide1IntroAudio, {
-        volume: 0, duration, ease: 'power1.out', onComplete: stop
+      window.gsap.to(video, {
+        volume: 0, duration, ease: 'power1.out', overwrite: 'auto', onComplete: mute
       });
-    } else stop();
+    } else mute();
   }
 
   function fadeWelcomeMusicForDisclaimer() {
@@ -485,9 +462,9 @@
     }
     if (reducedMotion) slideNode.querySelectorAll('.effort-card__video').forEach((video) => video.pause());
     if (reducedMotion) {
-      fadeOutSlide1IntroAudio(.25);
+      fadeOutOpeningVideoAudio(.25, openingTransitionVideo);
     } else if (isLoading && openingTransitionVideo) {
-      startSlide1IntroAudio(openingTransitionVideo);
+      startOpeningVideoAudio(openingTransitionVideo);
     }
     syncPreferenceControls();
     $('live-message').textContent = reducedMotion ? 'Reduced motion enabled.' : 'Full motion enabled.';
@@ -659,7 +636,7 @@
     if (!openingTransitionNode || !openingTransitionVideo || reducedMotion || !window.gsap || !targetRect.width || !targetRect.height) {
       backgroundMusicSuppressed = true;
       syncBackgroundMusic(.25);
-      fadeOutSlide1IntroAudio(.25);
+      fadeOutOpeningVideoAudio(.25, openingTransitionVideo);
       complete();
       return;
     }
@@ -681,7 +658,7 @@
       onStart: () => {
         backgroundMusicSuppressed = true;
         syncBackgroundMusic(.25);
-        fadeOutSlide1IntroAudio(1.15);
+        fadeOutOpeningVideoAudio(1.15, openingTransitionVideo);
       },
       onComplete: complete
     });
@@ -691,7 +668,7 @@
     window.clearTimeout(loadingTipTimer);
     window.clearTimeout(loadingFinishTimer);
     window.clearTimeout(openingVideoFallbackTimer);
-    fadeOutSlide1IntroAudio(.25);
+    fadeOutOpeningVideoAudio(.25, openingTransitionVideo);
     loadingTimeline?.kill();
     loadingTimeline = null;
     window.gsap?.killTweensOf(openingTransitionNode);
@@ -893,7 +870,7 @@
     }, 12000);
     try {
       const playback = video.play();
-      startSlide1IntroAudio(video);
+      startOpeningVideoAudio(video);
       if (playback?.then) playback.then(scheduleReveal).catch(() => finishLoading());
       else scheduleReveal();
     } catch {
@@ -1027,6 +1004,7 @@
     slideNode.classList.toggle('slide--metrics', ['metrics', 'launch-scale', 'launch-showcase'].includes(item.visual?.type));
     slideNode.classList.toggle('slide--esports-bg', item.number === '03');
     slideNode.classList.toggle('slide--launch-sequence', item.visual?.type === 'launch-sequence');
+    slideNode.classList.toggle('slide--launch-showcase', item.visual?.type === 'launch-showcase');
     slideNode.classList.toggle('slide--opening', item.number === '01');
     slideNode.classList.toggle('slide--effort-cards', item.visual?.type === 'effort-cards');
     slideNode.classList.toggle('slide--game-type-cards', item.visual?.type === 'game-type-cards');
@@ -1072,7 +1050,7 @@
     }));
     openingCues.hidden = promptCues.length === 0;
     drawVisual(item.visual || {}, deferMetricCounters);
-    if (changed && previous?.number === '01') fadeOutSlide1IntroAudio();
+    if (changed && previous?.number === '01') fadeOutOpeningVideoAudio(.25, slideNode.querySelector('.opening-video'));
     const chapterChanged = previous && previous.chapter !== item.chapter;
     const duration = launchBeat ? .4 : chapterChanged ? .38 : .28;
     const direction = chapterChanged ? 20 : 10;
@@ -1168,11 +1146,11 @@
         video.tabIndex = -1;
         video.setAttribute('aria-hidden', 'true');
         const source = makeElement('source');
-        source.src = './assets/video/clips/favorite-game.mp4';
+        source.src = './assets/video/clips/super-mario-bros-intro.mp4';
         source.type = 'video/mp4';
         video.append(source);
         observeGameplayVideo(video);
-        video.addEventListener('error', () => fadeOutSlide1IntroAudio(.25), { once: true });
+        video.addEventListener('error', () => fadeOutOpeningVideoAudio(.25, video), { once: true });
         root.append(video);
         break;
       }
@@ -1303,7 +1281,7 @@
         layout.append(data);
 
         const media = makeElement('section', 'launch-showcase__media');
-        media.setAttribute('aria-label', 'GTA VI promotional video');
+        media.setAttribute('aria-label', 'GTA VI gameplay video');
         const frame = makeElement('div', 'launch-showcase__video-frame');
         const video = makeElement('video', 'launch-showcase__video');
         video.autoplay = !reducedMotion;
@@ -1312,7 +1290,7 @@
         video.loop = true;
         video.playsInline = true;
         video.preload = 'metadata';
-        video.setAttribute('aria-label', 'GTA VI promotional video');
+        video.setAttribute('aria-label', 'GTA VI gameplay video');
         const source = makeElement('source');
         source.src = visual.video.source;
         source.type = 'video/mp4';
@@ -2766,11 +2744,11 @@
         clipPath: gtaClipFullPath,
         duration: .82,
         ease: 'power3.in',
-        onStart: () => fadeOutSlide1IntroAudio(1.8),
+        onStart: () => fadeOutOpeningVideoAudio(1.8, slideNode.querySelector('.opening-video')),
         onComplete: showClip
       });
     } else {
-      fadeOutSlide1IntroAudio(1.8);
+      fadeOutOpeningVideoAudio(1.8, slideNode.querySelector('.opening-video'));
       gtaTransition.style.clipPath = gtaClipFullPath;
       showClip();
     }
@@ -3123,7 +3101,7 @@
     gameStarted = false;
     backgroundMusicSuppressed = false;
     slideNode.querySelectorAll('video').forEach((video) => video.pause());
-    fadeOutSlide1IntroAudio(.25);
+    fadeOutOpeningVideoAudio(.25, slideNode.querySelector('.opening-video'));
     syncBackgroundMusic(.25);
     experience.hidden = true;
     experience.inert = true;
@@ -3149,10 +3127,6 @@
   }
 
   observeGameplayVideo(gtaIntroVideo);
-  ['play', 'playing', 'pause', 'ended', 'error'].forEach((eventName) => {
-    slide1IntroAudio.addEventListener(eventName, () => syncBackgroundMusic());
-  });
-  slide1IntroAudio.addEventListener('timeupdate', fadeSlide1IntroAudioNearEnd);
   gtaIntroVideo.addEventListener('ended', () => {
     if (showcaseSequenceActive) handleShowcaseClipEnd();
     else finishGtaClipTransition();

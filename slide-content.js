@@ -10,7 +10,7 @@ export const slideContent = {
       { label: "A CHALLENGE", image: "./assets/images/cues/challenge.webp" },
       { label: "A MEMORY", image: "./assets/images/cues/memory.webp" }
     ],
-    visual: { type: "opening-video", alt: "A looping, muted clip of a favorite game." }
+    visual: { type: "opening-video", alt: "A looping clip from Super Mario Bros." }
   },
   "02": {
     section: "CHAPTER 01 · THE LONG WAIT FOR GTA VI",
@@ -18,7 +18,7 @@ export const slideContent = {
     citations: ["GTA launch and production estimates", "Miami-Dade promotion"],
     visual: {
       type: "launch-showcase",
-      alt: "Two expanded game cards compare GTA V and GTA VI launch sales and reported development-budget estimates beside promotional footage.",
+      alt: "Two expanded game cards compare GTA V and GTA VI launch sales and reported development-budget estimates beside gameplay footage.",
       revealStagger: 0.4,
       games: [
         {
@@ -45,7 +45,7 @@ export const slideContent = {
         }
       ],
       video: {
-        source: "./assets/video/clips/gta6-promo.mp4"
+        source: "./assets/video/clips/gta6-gameplay.mp4"
       },
     }
   },
