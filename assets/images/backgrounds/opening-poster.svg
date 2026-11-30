@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+  <defs>
+    <radialGradient id="glow" cx="75%" cy="35%" r="75%">
+      <stop stop-color="#593027"/>
+      <stop offset=".55" stop-color="#201a19"/>
+      <stop offset="1" stop-color="#101010"/>
+    </radialGradient>
+    <pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse">
+      <path d="M80 0H0V80" fill="none" stroke="#fff" stroke-opacity=".04"/>
+    </pattern>
+  </defs>
+  <path fill="url(#glow)" d="M0 0h1600v900H0z"/>
+  <path fill="url(#grid)" d="M0 0h1600v900H0z"/>
+  <path d="M100 125h180" stroke="#e64b35" stroke-width="8"/>
+  <text x="100" y="215" fill="#eeeae2" font-family="Arial, sans-serif" font-weight="700" font-size="68" letter-spacing="6">BEYOND THE GAME</text>
+  <text x="104" y="275" fill="#c9b6ae" font-family="Arial, sans-serif" font-size="24" letter-spacing="5">THE EXPERIENCE IS BEGINNING</text>
+  <path d="M1200 610l200-200m-90 250 130-130" fill="none" stroke="#e64b35" stroke-opacity=".5" stroke-width="8"/>
+</svg>

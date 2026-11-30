@@ -18,30 +18,26 @@ export const slideContent = {
     citations: ["GTA launch and production estimates", "Miami-Dade promotion"],
     visual: {
       type: "launch-showcase",
-      alt: "Two expanded game cards compare GTA V and GTA VI launch sales and reported development-budget estimates beside gameplay footage.",
+      alt: "Game cards compare estimated budgets, pre-launch sales, and lifetime sales for GTA V and GTA VI beside gameplay footage.",
       revealStagger: 0.4,
       games: [
         {
-          image: "./assets/images/covers/gta5-cover.png",
+          image: "./assets/images/covers/gta5-cover.jpg",
           imageAlt: "Grand Theft Auto V cover art",
-          stats: [
-            { value: ">$800M", label: "WORLDWIDE RETAIL SALES · FIRST 24 HOURS" },
-            { value: ">$1B", label: "WORLDWIDE RETAIL SALES · FIRST THREE DAYS" }
-          ],
-          budgetLabel: "ESTIMATED DEVELOPMENT BUDGET",
-          budgetValue: "$137.5M",
-          budgetDetail: "2013 analyst estimate · not company-reported"
+          kpis: [
+            { label: "Estimated budget", value: "$137.5M", detail: "2013 analyst estimate \u00b7 not company-reported" },
+            { label: "Pre-launch sales", value: ">7M", detail: "VGChartz estimate \u00b7 worldwide copies" },
+            { label: "Lifetime sales", value: ">$9.5B", detail: "Fortune report \u00b7 May 2025 \u00b7 unconfirmed" }
+          ]
         },
         {
-          image: "./assets/images/covers/gta6-cover.png",
+          image: "./assets/images/covers/gta6-cover.jpg",
           imageAlt: "Grand Theft Auto VI cover art",
-          stats: [
-            { value: "32.5M", label: "UNITS SOLD BEFORE LAUNCH" },
-            { value: "$3.79B", label: "WORLDWIDE RETAIL SALES · DAY ONE", detail: "Based on company estimates." }
-          ],
-          budgetLabel: "REPORTED DEVELOPMENT ESTIMATE*",
-          budgetValue: "$1B–$1.5B",
-          budgetDetail: "Outside analyst range · unconfirmed"
+          kpis: [
+            { label: "Estimated budget", value: "$1B\u2013$1.5B", detail: "Outside analyst range \u00b7 unconfirmed" },
+            { label: "Pre-launch sales", value: "~$2.36B", detail: "Sensor Tower estimate \u00b7 PS5 and Xbox" },
+            { label: "Lifetime sales", value: "~$4.7B", detail: "Alinea estimate \u00b7 first week \u00b7 Nov 2026" }
+          ]
         }
       ],
       video: {
@@ -53,7 +49,7 @@ export const slideContent = {
     section: "CHAPTER 02 · THE SCALE",
     body: ["A global audience—and a substantial U.S. contribution."],
     visual: {
-      type: "metrics", alt: "The global games market and player forecast, U.S. jobs and economic contribution, and peak viewers for the 2025 League of Legends World Championship final.",
+      type: "metrics", revealStyle: "stacked", alt: "The global games market and player forecast, U.S. jobs and economic contribution, and peak viewers for the 2025 League of Legends World Championship final.",
       cards: [
         { top: "GLOBAL · 2026 FORECAST", value: "$213.9B", label: "GAMES MARKET", detail: "3.7B estimated players" },
         { top: "UNITED STATES · 2025", value: "~250K", label: "JOBS SUPPORTED", detail: "$65.5B added to the U.S. economy" },
@@ -79,13 +75,13 @@ export const slideContent = {
           title: "PERFORM IT",
           description: "When actors are used, record their voices and movement for the game.",
           video: "./assets/video/clips/favorite-game.mp4",
-          poster: "./assets/images/covers/gta5-cover.png"
+          poster: "./assets/images/covers/gta5-cover.jpg"
         },
         {
           title: "BUILD IT",
           description: "Artists and programmers turn art, code, and performances into a playable world.",
           video: "./assets/video/clips/gta6-promo.mp4",
-          poster: "./assets/images/covers/gta6-cover.png"
+          poster: "./assets/images/covers/gta6-cover.jpg"
         },
         {
           title: "TEST IT",
@@ -134,158 +130,56 @@ export const slideContent = {
     section: "CHAPTER 04 · ATMOSPHERE",
     body: [],
     visual: {
-      type: "mood-carousel", alt: "Four game tabs. Each shows a full-width local clip, then a YouTube video, followed by a four-choice vibe poll after each clip.",
+      type: "mood-carousel", alt: "Four game clips. Select a card to watch a clip and vote on its mood.",
       games: [
         {
           title: "SACKBOY: A BIG ADVENTURE",
-          localClip: "./assets/video/clips/favorite-game.mp4",
-          localClipName: "assets/video/clips/favorite-game.mp4",
-          localClipTitle: "LOCAL CLIP / 1 OF 2",
-          videoTitle: "Sackboy: A Big Adventure story trailer",
-          youtubeId: "ZOk3fj5ujNM"
+          snapshot: "./assets/images/covers/sackboy-cover.jpg",
+          clip: "./assets/video/clips/Uptown Funk - Sackboy： A Big Adventure (Perfectly Synced).mp4"
         },
         {
           title: "DEAD SPACE REMAKE",
-          localClip: "./assets/video/library/dead-space-2-laundry-scene.mp4",
-          localClipTitle: "DEAD SPACE 2 - LAUNDRY SCENE",
-          localClipNotice: "CONTENT NOTE / HORROR AUDIO. PLAYBACK STARTS LOW; SKIP ANY TIME.",
-          videoTitle: "Dead Space official gameplay trailer",
-          youtubeId: "cTDJNZ9cK1w"
+          snapshot: "./assets/images/covers/dead-space-cover.jpg",
+          clip: "./assets/video/clips/dead-space-env.mp4"
         },
         {
-          title: "RED DEAD REDEMPTION 2",
-          localClip: "./assets/video/clips/gta6-intro.mp4",
-          localClipName: "assets/video/clips/gta6-intro.mp4",
-          localClipTitle: "LOCAL CLIP / 1 OF 2",
-          videoTitle: "Red Dead Redemption 2 official gameplay video",
-          youtubeId: "Dw_oH5oiUSE"
+          title: "PRAGMATA",
+          snapshot: "./assets/images/covers/pragmata-cover.jpg",
+          clip: "./assets/video/clips/pragmata.mp4"
         },
         {
-          title: "METRO EXODUS",
-          localClip: "./assets/video/clips/legends.mp4",
-          localClipName: "assets/video/clips/legends.mp4",
-          localClipTitle: "LOCAL CLIP / 1 OF 2",
-          videoTitle: "Metro Exodus E3 gameplay trailer",
-          youtubeId: "oMzUT039qK4"
+          title: "BATTLEFIELD 3",
+          snapshot: "./assets/images/covers/bf-3-cover.jpg",
+          clip: "./assets/video/clips/bf3-jet.mp4"
         }
       ]
     }
   },
-  "06": {
-    section: "CHAPTER 05 · UX LAWS",
-    body: ["Action → response → notice → next choice.", "The game teaches through what happens next."],
-    citations: ["Dead Space"],
-    contentNotice: "CONTENT NOTE · Horror-game audio and brief, non-graphic visuals ahead. Stills or skip are available.",
-    visual: {
-      type: "feedback", alt: "A four-step feedback loop: act, receive a response, notice the result, and choose again.",
-      steps: ["ACT", "RESPONSE", "NOTICE", "CHOOSE AGAIN"],
-      callouts: ["Sound draws attention", "A reveal sets expectations", "Feedback teaches a new rule"]
-    }
-  },
-  "moment-teaching": {
-    section: "CHAPTER 05 · LEARN BY PLAYING",
-    body: ["Learn by doing."],
-    visual: {
-      type: "title-cards", alt: "Two source-script examples of learning through play: Spider-Man combat training and Assassin's Creed parkour.",
-      eyebrow: "HOW GAMES TEACH", items: ["Spider-Man · combat training", "Assassin’s Creed · parkour"],
-      fine: "Still or simple diagram if no approved footage is available"
-    }
-  },
   "07": {
-    section: "CHAPTER 05 · UX LAWS",
-    body: ["More choices can mean more time to decide.", "Group options. Make the next step clear."],
+    section: "CHAPTER 05 · GAME UX",
+    body: [],
     visual: {
-      type: "choices", alt: "A crowded set of choices becomes easier to scan when related options are grouped and a common next step is highlighted.",
-      title: "HICK’S LAW", items: ["GROUP RELATED", "SHOW WHAT’S COMMON", "REVEAL MORE WHEN NEEDED"], highlight: "NEXT STEP"
+      type: "game-ux", backdrop: true, alt: "Spider-Man 2 gameplay demonstrates contextual onboarding through control prompts.",
+      examples: [
+        { game: "MARVEL’S SPIDER-MAN 2", description: "Teach a control at the moment the player needs it, inside the mission.", points: ["Notice the button prompt appearing beside the action.", "Introduce one action at a time, then give the player a chance to try it.", "Remove the hint once the player understands the control."], video: "./assets/video/clips/spider-man-2-controls-tutorials.mp4" }
+      ]
     }
   },
   "08": {
-    section: "CHAPTER 05 · UX LAWS",
-    body: ["A larger target nearby is easier to hit."],
+    section: "CHAPTER 05 · GAME UX",
+    body: [],
+    contentNotice: "CONTENT NOTE: HORROR AND EXPLOSIVE VIOLENCE",
     visual: {
-      type: "target", alt: "A large nearby primary control is easier to reach than several small, distant targets.",
-      title: "FITTS’S LAW", label: "MAIN ACTION", detail: "SIZE + DISTANCE + FREQUENCY"
-    }
-  },
-  "09": {
-    section: "CHAPTER 06 · PLAYER MOTIVATION",
-    body: ["Choice · Progress · Connection", "Autonomy · Competence · Relatedness"],
-    visual: {
-      type: "needs", alt: "Three motivation needs: autonomy or choice, competence or progress, and relatedness or connection.",
-      nodes: [
-        { title: "CHOICE", subtitle: "AUTONOMY" },
-        { title: "PROGRESS", subtitle: "COMPETENCE" },
-        { title: "CONNECTION", subtitle: "RELATEDNESS" }
+      type: "game-ux", alt: "A Dead Space 2 encounter introduces an explosive enemy through a scripted scene.",
+      examples: [
+        { game: "DEAD SPACE 2", description: "A scripted encounter introduces an enemy’s danger through what the player sees and hears.", points: ["Notice the enemy’s appearance, sound and explosive behavior.", "Show the threat clearly before asking the player to respond to it later.", "Let the scene teach the danger through observation, with minimal text."], video: "./assets/video/library/dead-space-2-exploding-baby.mp4" }
       ]
     }
   },
-  "10": {
-    section: "CHAPTER 06 · PLAYER MOTIVATION",
-    body: ["Challenge that meets your growing skill can keep you engaged."],
-    visual: {
-      type: "flow", alt: "A balance between challenge and skill: too little challenge can feel boring; too much can feel frustrating.",
-      title: "FLOW", x: "SKILL", y: "CHALLENGE", low: "BOREDOM", high: "FRUSTRATION", band: "ENGAGED"
-    }
-  },
-  "11": {
-    section: "CHAPTER 07 · THE RETURN LOOP",
-    body: ["Goal → Action → Feedback → Progress → Next goal"],
-    visual: {
-      type: "sequence", alt: "A goal leads to action, feedback, visible progress, and the next goal.",
-      steps: ["GOAL", "ACTION", "FEEDBACK", "PROGRESS", "NEXT GOAL"]
-    }
-  },
-  "12": {
-    section: "CHAPTER 07 · THE RETURN LOOP",
-    body: ["Gamification uses game ideas in something that is not a game."],
-    visual: {
-      type: "examples", alt: "Examples from the script: progression and unlocks, seasonal goals, timed upgrades, and optional achievements.",
-      cards: [
-        { title: "CALL OF DUTY", detail: "Progression + unlocks" },
-        { title: "FORTNITE", detail: "Seasonal goals" },
-        { title: "CLASH OF CLANS", detail: "Upgrades take time" },
-        { title: "MINECRAFT", detail: "Achievements can be ignored" }
-      ]
-    }
-  },
-  "13": {
-    section: "CHAPTER 07 · THE RETURN LOOP",
-    body: ["Engagement should help people reach a goal—not make them feel stuck."],
-    visual: {
-      type: "balance", alt: "An optional challenge and useful progress can support play; guilt and disappearing rewards can add pressure.",
-      leftTitle: "INVITING", leftItems: ["Optional challenge", "Useful progress"],
-      rightTitle: "PRESSURE", rightItems: ["Guilt over a streak", "Reward that disappears"]
-    }
-  },
-  "14": {
-    section: "CHAPTER 08 · PRODUCT LESSONS",
-    body: ["Borrow the idea beneath a mechanic."],
-    visual: {
-      type: "transfer", alt: "Five product questions: can people find choices, reach actions, see feedback, learn as they go, and make meaningful progress?",
-      steps: ["FIND", "REACH", "KNOW", "LEARN", "PROGRESS"]
-    }
-  },
-  "15": {
-    section: "CHAPTER 08 · PRODUCT LESSONS",
-    body: ["Five checks before you add a mechanic."],
-    visual: {
-      type: "questions", alt: "Five checks: useful, clear, appropriately optional, usable by different people, and easy to pause or leave.",
-      items: ["Useful?", "Clear?", "Optional when it should be?", "Can different people use it?", "Can the person pause or leave without being punished?"]
-    }
-  },
-  "16": {
-    section: "CHAPTER 09 · THE FEELING THAT STAYS",
-    body: ["Great UX considers how people feel, what they learn, and whether they stay in control."],
-    visual: {
-      type: "reflection", alt: "A closing reflection: notice, decide, learn, and keep going; the feeling is part of the design.",
-      words: ["NOTICE", "DECIDE", "LEARN", "KEEP GOING"], footer: "THE FEELING IS PART OF THE DESIGN"
-    }
-  }
 };
 
 export const sourceAssignments = {
   "02": ["GTA launch and production estimates", "Miami-Dade promotion"],
   "03": ["Newzoo · 2026 market forecast", "ESA · 2026 Economic Impact Report", "Esports Charts · 2025 Worlds"],
-  "04": ["AAA definition and timing", "Notre-Dame example", "Rockstar · Max Payne 3 production", "Ubisoft Toronto · performance-capture studio"],
-  "06": ["Dead Space"]
+  "04": ["AAA definition and timing", "Notre-Dame example", "Rockstar · Max Payne 3 production", "Ubisoft Toronto · performance-capture studio"]
 };

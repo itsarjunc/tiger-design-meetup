@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -47,16 +48,26 @@ const server = createServer(async (request, response) => {
         response.end();
         return;
       }
-      const content = await readFile(file);
-      const chunk = content.subarray(start, end + 1);
       response.writeHead(206, {
         'Content-Type': contentType,
-        'Content-Length': chunk.length,
+        'Content-Length': end - start + 1,
         'Content-Range': `bytes ${start}-${end}/${size}`,
         'Accept-Ranges': 'bytes',
         'Cache-Control': 'no-store'
       });
-      response.end(request.method === 'HEAD' ? undefined : chunk);
+      if (request.method === 'HEAD') response.end();
+      else createReadStream(file, { start, end }).on('error', () => response.destroy()).pipe(response);
+      return;
+    }
+    if (contentType === 'video/mp4') {
+      response.writeHead(200, {
+        'Content-Type': contentType,
+        'Content-Length': fileInfo.size,
+        'Accept-Ranges': 'bytes',
+        'Cache-Control': 'no-store'
+      });
+      if (request.method === 'HEAD') response.end();
+      else createReadStream(file).on('error', () => response.destroy()).pipe(response);
       return;
     }
     const content = await readFile(file);

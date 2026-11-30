@@ -104,10 +104,13 @@
   let openingVideoFallbackTimer;
   let openingVideoStarted = false;
   let openingTransitionFinishing = false;
+  let loadingRun = 0;
+  const preparedVideos = new Map();
   let effortCardCleanup = null;
   let gameTypeCleanup = null;
   let cameraCardCleanup = null;
   let moodCarouselCleanup = null;
+  let gameUxCleanup = null;
   let youtubeApiPromise = null;
   const observedGameplayVideos = new WeakSet();
   let disclaimerIndex = 0;
@@ -259,7 +262,7 @@
   }
 
   function animateControlButton(button, active, pressed = false) {
-    if (!button || !window.gsap || button.classList.contains('camera-card')) return;
+    if (!button || !window.gsap || button.classList.contains('camera-card') || button.classList.contains('mood-player__surface')) return;
     if (reducedMotion) {
       window.gsap.set(button, { clearProps: 'transform' });
       return;
@@ -605,6 +608,45 @@
     fetch('./assets/brand/beyond-the-game-logo-white.svg', { cache: 'force-cache' }).catch(() => {});
   }
 
+  // Keep these media elements so their buffered data can be reused by the slide.
+  // Only the next major video requests more than metadata; the opening stays first in line.
+  function prepareUpcomingVideos() {
+    const clips = [
+      ['./assets/video/clips/gta6-gameplay.mp4', 'auto'],
+      ['./assets/video/clips/legends.mp4', 'metadata'],
+      ['./assets/video/clips/favorite-game.mp4', 'metadata'],
+      ['./assets/video/clips/gta6-promo.mp4', 'metadata'],
+      ['./assets/video/clips/cs2-champ.mp4', 'metadata']
+    ];
+    clips.forEach(([src, preload]) => {
+      if (preparedVideos.has(src)) return;
+      const video = document.createElement('video');
+      video.preload = preload;
+      video.muted = true;
+      video.defaultMuted = true;
+      video.playsInline = true;
+      const source = document.createElement('source');
+      source.src = src;
+      source.type = 'video/mp4';
+      video.append(source);
+      preparedVideos.set(src, video);
+      video.load();
+    });
+  }
+
+  function takePreparedVideo(src, className) {
+    const video = preparedVideos.get(src) || makeElement('video');
+    preparedVideos.delete(src);
+    video.className = className;
+    if (!video.querySelector('source')) {
+      const source = makeElement('source');
+      source.src = src;
+      source.type = 'video/mp4';
+      video.append(source);
+    }
+    return video;
+  }
+
   function finishLoading() {
     if (!isLoading || openingTransitionFinishing) return;
     window.clearTimeout(loadingTipTimer);
@@ -627,6 +669,10 @@
       experience.removeAttribute('aria-hidden');
       isLoading = false;
       gameStarted = true;
+      if (slides[current]?.number === '01') {
+        animateBodyCards([...openingCues.children]);
+        openingCues.classList.remove('opening-cues--pending');
+      }
       backgroundMusicSuppressed = false;
       syncBackgroundMusic();
       $('slide-title').setAttribute('tabindex', '-1');
@@ -665,6 +711,7 @@
   }
 
   function skipOpeningSequence() {
+    loadingRun += 1;
     window.clearTimeout(loadingTipTimer);
     window.clearTimeout(loadingFinishTimer);
     window.clearTimeout(openingVideoFallbackTimer);
@@ -807,14 +854,22 @@
 
   function startLoading(targetIndex = requestedSlideIndex ?? originalIndex, bypassDisclaimer = false) {
     if (isLoading || !experience.hidden || (disclaimerFlow.hidden && !bypassDisclaimer)) return;
+    const run = ++loadingRun;
     isLoading = true;
     gameStarted = true;
     backgroundMusicSuppressed = false;
     primeBackgroundMusic();
     openingVideoStarted = false;
     openingTransitionFinishing = false;
-    loadingScreen.hidden = true;
-    loadingScreen.setAttribute('aria-hidden', 'true');
+    loadingTipIndex = 0;
+    const tipStart = Math.floor(Math.random() * loadingTips.length);
+    loadingTipPair = [loadingTips[tipStart], loadingTips[(tipStart + 1) % loadingTips.length]];
+    loadingTipText.textContent = loadingTipPair[0];
+    loadingScreen.hidden = false;
+    loadingScreen.removeAttribute('aria-hidden');
+    loadingScreen.focus({ preventScroll: true });
+    playLoadingSound();
+    loadingTipTimer = window.setTimeout(cycleLoadingTip, 2200);
     preloadExperienceAssets();
     stopIntroMedia();
     disclaimerNext.blur();
@@ -830,52 +885,66 @@
     render(targetIndex, true);
 
     const video = slideNode.querySelector('.opening-video');
-    if (!video) {
-      isLoading = false;
-      experience.inert = false;
-      experience.removeAttribute('aria-hidden');
-      $('slide-title').focus({ preventScroll: true });
-      return;
-    }
-    openingTransitionVideo = video;
-    openingTransitionNode = document.createElement('div');
-    openingTransitionNode.className = 'opening-transition';
-    openingTransitionNode.setAttribute('role', 'status');
-    openingTransitionNode.setAttribute('aria-label', 'Opening video.');
-    openingTransitionNode.tabIndex = -1;
-    $('app').append(openingTransitionNode);
-    openingTransitionNode.append(video);
-    openingTransitionNode.focus({ preventScroll: true });
-    $('live-message').textContent = 'Opening video is playing.';
-    video.muted = true;
-    video.volume = 0;
-    video.loop = true;
-    if (window.gsap) {
-      window.gsap.killTweensOf(video);
-      window.gsap.set(video, { autoAlpha: 1, x: 0, clearProps: 'transform' });
-    }
-
-    if (reducedMotion) {
-      finishLoading();
-      return;
-    }
-    const scheduleReveal = () => {
-      if (openingVideoStarted || !isLoading || openingTransitionVideo !== video) return;
-      openingVideoStarted = true;
+    let minimumElapsed = false;
+    let openingReady = !video || reducedMotion;
+    let started = false;
+    const beginOpening = () => {
+      if (started || run !== loadingRun || !isLoading || !minimumElapsed || !openingReady) return;
+      started = true;
       window.clearTimeout(openingVideoFallbackTimer);
-      loadingFinishTimer = window.setTimeout(finishLoading, 6000);
+      if (!video || reducedMotion || video.error || video.readyState < 2) {
+        if (video && !reducedMotion && !video.error) {
+          try { video.play()?.catch(() => {}); } catch { /* The poster remains visible. */ }
+        }
+        finishLoading();
+        return;
+      }
+      openingTransitionVideo = video;
+      openingTransitionNode = document.createElement('div');
+      openingTransitionNode.className = 'opening-transition';
+      openingTransitionNode.setAttribute('role', 'status');
+      openingTransitionNode.setAttribute('aria-label', 'Opening video.');
+      openingTransitionNode.tabIndex = -1;
+      $('app').append(openingTransitionNode);
+      openingTransitionNode.append(video);
+      loadingScreen.hidden = true;
+      loadingScreen.setAttribute('aria-hidden', 'true');
+      openingTransitionNode.focus({ preventScroll: true });
+      $('live-message').textContent = 'Opening video is playing.';
+      video.muted = true;
+      video.volume = 0;
+      video.loop = true;
+      if (window.gsap) {
+        window.gsap.killTweensOf(video);
+        window.gsap.set(video, { autoAlpha: 1, x: 0, clearProps: 'transform' });
+      }
+      const scheduleReveal = () => {
+        if (openingVideoStarted || run !== loadingRun || !isLoading || openingTransitionVideo !== video) return;
+        openingVideoStarted = true;
+        window.clearTimeout(openingVideoFallbackTimer);
+        startOpeningVideoAudio(video);
+        loadingFinishTimer = window.setTimeout(finishLoading, 6000);
+      };
+      const failOpening = () => { if (run === loadingRun) finishLoading(); };
+      openingVideoFallbackTimer = window.setTimeout(failOpening, 12000);
+      try {
+        const playback = video.play();
+        if (playback?.then) playback.then(scheduleReveal).catch(failOpening);
+        else scheduleReveal();
+      } catch { failOpening(); }
     };
-    openingVideoFallbackTimer = window.setTimeout(() => {
-      if (!openingVideoStarted) finishLoading();
-    }, 12000);
-    try {
-      const playback = video.play();
-      startOpeningVideoAudio(video);
-      if (playback?.then) playback.then(scheduleReveal).catch(() => finishLoading());
-      else scheduleReveal();
-    } catch {
-      finishLoading();
+    if (video && !openingReady) {
+      const markReady = () => { openingReady = true; beginOpening(); };
+      if (video.readyState >= 2 || video.error) markReady();
+      else {
+        video.addEventListener('loadeddata', markReady, { once: true });
+        video.addEventListener('error', markReady, { once: true });
+      }
     }
+    // Start other media after the opening request has had a head start.
+    window.setTimeout(() => { if (run === loadingRun && isLoading) prepareUpcomingVideos(); }, 1000);
+    loadingFinishTimer = window.setTimeout(() => { minimumElapsed = true; beginOpening(); }, 3000);
+    openingVideoFallbackTimer = window.setTimeout(() => { openingReady = true; beginOpening(); }, 12000);
   }
 
   function buildChapterMenu() {
@@ -1009,6 +1078,8 @@
     slideNode.classList.toggle('slide--effort-cards', item.visual?.type === 'effort-cards');
     slideNode.classList.toggle('slide--game-type-cards', item.visual?.type === 'game-type-cards');
     slideNode.classList.toggle('slide--camera-cards', item.visual?.type === 'camera-cards');
+    slideNode.classList.toggle('slide--game-ux', item.visual?.type === 'game-ux');
+    slideNode.classList.toggle('slide--game-ux-backdrop', Boolean(item.visual?.backdrop));
     slideNode.classList.toggle('slide--mood-carousel', item.visual?.type === 'mood-carousel');
     slideNode.classList.toggle('slide--chapter-content', current >= 3);
     slideNode.classList.toggle('slide--has-notice', Boolean(item.contentNotice));
@@ -1049,7 +1120,14 @@
       return card;
     }));
     openingCues.hidden = promptCues.length === 0;
+    openingCues.classList.toggle('opening-cues--pending', item.number === '01' && isLoading);
     drawVisual(item.visual || {}, deferMetricCounters);
+    if (item.number === '01' && !isLoading) animateBodyCards([...openingCues.children]);
+    if (item.number !== '01' && window.gsap && !reducedMotion && !body.hidden && getComputedStyle(body).display !== 'none') {
+      window.gsap.fromTo([...body.children], { opacity: 0, y: 12 }, {
+        opacity: 1, y: 0, duration: .75, delay: .26, stagger: .2, ease: 'power2.out', clearProps: 'transform,opacity'
+      });
+    }
     if (changed && previous?.number === '01') fadeOutOpeningVideoAudio(.25, slideNode.querySelector('.opening-video'));
     const chapterChanged = previous && previous.chapter !== item.chapter;
     const duration = launchBeat ? .4 : chapterChanged ? .38 : .28;
@@ -1060,7 +1138,7 @@
         contentNotice.hidden ? null : contentNotice,
         $('slide-title'),
         ...body.children,
-        openingCues.hidden ? null : openingCues
+        openingCues.hidden || isLoading ? null : openingCues
       ].filter(Boolean);
       window.gsap.set(slideNode, { autoAlpha: 1, x: 0, y: 0, clearProps: 'transform' });
       window.gsap.fromTo(entranceElements, { autoAlpha: 0, x: -28 }, {
@@ -1110,15 +1188,18 @@
     cameraCardCleanup = null;
     moodCarouselCleanup?.();
     moodCarouselCleanup = null;
+    gameUxCleanup?.();
+    gameUxCleanup = null;
     slot.querySelectorAll('video').forEach((video) => video.pause());
     slot.replaceChildren();
-    const isGroupedVisual = ['launch-sequence', 'launch-scale', 'launch-showcase', 'effort-cards', 'game-type-cards', 'camera-cards', 'mood-carousel'].includes(visual.type);
+    const isGroupedVisual = ['launch-sequence', 'launch-scale', 'launch-showcase', 'effort-cards', 'game-type-cards', 'camera-cards', 'mood-carousel', 'game-ux'].includes(visual.type);
     slot.setAttribute('role', isGroupedVisual ? 'group' : 'img');
     slot.setAttribute('aria-label', visual.alt || 'Original visual graphic.');
     const isLaunchSequence = visual.type === 'launch-sequence';
     const root = makeElement('div', `visual visual--${visual.type || 'question'}`);
     const counters = [];
     const metricCards = [];
+    const showcaseKpis = [];
     const heading = (text, className = 'visual__kicker') => makeElement('div', className, text);
     const appendSteps = (items) => {
       const row = makeElement('div', 'step-row');
@@ -1140,9 +1221,10 @@
         const video = makeElement('video', 'opening-video');
         video.muted = true;
         video.loop = true;
-        video.autoplay = !reducedMotion;
+        video.autoplay = !isLoading && !reducedMotion;
         video.playsInline = true;
         video.preload = 'auto';
+        video.poster = './assets/images/backgrounds/opening-poster.svg';
         video.tabIndex = -1;
         video.setAttribute('aria-hidden', 'true');
         const source = makeElement('source');
@@ -1254,25 +1336,19 @@
           cover.append(image);
           card.append(cover);
 
-          game.stats.forEach((stat) => {
-            const row = makeElement('div', 'launch-showcase__stat');
-            row.append(makeElement('div', 'launch-showcase__stat-value', stat.value));
-            const copy = makeElement('div', 'launch-showcase__stat-copy');
-            copy.append(makeElement('div', 'metric-card__label', stat.label));
-            if (stat.detail) copy.append(makeElement('div', 'metric-card__detail', stat.detail));
-            row.append(copy);
+          game.kpis.forEach((kpi) => {
+            const row = makeElement('div', 'launch-showcase__kpi');
+            const value = makeElement('div', 'launch-showcase__kpi-value', kpi.value);
+            row.append(
+              makeElement('div', 'launch-showcase__kpi-label', kpi.label),
+              value,
+              makeElement('div', 'launch-showcase__kpi-detail', kpi.detail)
+            );
+            row.setAttribute('aria-label', `${kpi.label}: ${kpi.value}. ${kpi.detail}`);
+            showcaseKpis.push({ row, value, text: kpi.value });
             card.append(row);
           });
-
-          const budget = makeElement('div', 'launch-showcase__budget');
-          budget.append(
-            makeElement('div', 'metric-card__label', game.budgetLabel),
-            makeElement('div', 'launch-showcase__budget-value', game.budgetValue),
-            makeElement('div', 'metric-card__detail', game.budgetDetail)
-          );
-          card.append(budget);
           games.append(card);
-          metricCards.push(card);
         });
         data.append(games);
 
@@ -1283,20 +1359,17 @@
         const media = makeElement('section', 'launch-showcase__media');
         media.setAttribute('aria-label', 'GTA VI gameplay video');
         const frame = makeElement('div', 'launch-showcase__video-frame');
-        const video = makeElement('video', 'launch-showcase__video');
+        const video = takePreparedVideo(visual.video.source, 'launch-showcase__video');
         video.autoplay = !reducedMotion;
         video.muted = true;
         video.defaultMuted = true;
         video.loop = true;
         video.playsInline = true;
-        video.preload = 'metadata';
+        video.preload = 'auto';
         video.setAttribute('aria-label', 'GTA VI gameplay video');
-        const source = makeElement('source');
-        source.src = visual.video.source;
-        source.type = 'video/mp4';
-        video.append(source);
+        video.poster = './assets/images/covers/gta6-cover.jpg';
         observeGameplayVideo(video);
-        frame.append(video);
+        frame.append(video, makeElement('div', 'launch-showcase__video-label', 'GTA 6 GAMEPLAY FOOTAGE'));
         media.append(frame);
         layout.append(media);
         root.append(layout);
@@ -1312,19 +1385,14 @@
           card.setAttribute('aria-pressed', 'false');
 
           const frame = makeElement('span', 'effort-card__frame');
-          const video = makeElement('video', 'effort-card__video');
+          const video = takePreparedVideo(entry.video, 'effort-card__video');
           video.muted = true;
           video.defaultMuted = true;
           video.loop = true;
           video.autoplay = false;
           video.playsInline = true;
-          video.preload = 'none';
           video.poster = entry.poster;
           video.setAttribute('aria-hidden', 'true');
-          const source = makeElement('source');
-          source.src = entry.video;
-          source.type = 'video/mp4';
-          video.append(source);
           frame.append(video);
 
           const copy = makeElement('span', 'effort-card__copy');
@@ -1384,6 +1452,41 @@
         root.append(list, preview);
         break;
       }
+      case 'game-ux': {
+        visual.examples.forEach((example) => {
+          const section = makeElement('section', 'game-ux__example');
+          let video;
+          if (!visual.backdrop) {
+            video = makeElement('video', 'game-ux__video');
+            video.src = example.video;
+            video.controls = true;
+            video.preload = 'metadata';
+            video.playsInline = true;
+            video.setAttribute('aria-label', `${example.game} gameplay example`);
+          }
+          const copy = makeElement('div', 'game-ux__copy');
+          copy.append(makeElement('span', 'game-ux__game', example.game), makeElement('p', 'game-ux__description', example.description));
+          if (example.points?.length) {
+            copy.append(makeElement('h3', 'game-ux__points-heading', 'WHAT TO NOTICE / HOW TO USE IT'));
+            const points = makeElement('ul', 'game-ux__points');
+            example.points.forEach((point) => points.append(makeElement('li', '', point)));
+            copy.append(points);
+          }
+          if (video) section.append(video);
+          section.append(copy);
+          if (visual.backdrop) {
+            const play = makeElement('button', 'game-ux__play');
+            play.type = 'button';
+            play.setAttribute('aria-label', `Play ${example.game} gameplay fullscreen`);
+            const playIcon = makeElement('span', 'game-ux__play-icon');
+            playIcon.append(makeMaterialIcon('play_arrow'));
+            play.append(playIcon, makeElement('span', 'game-ux__play-label', 'PLAY GAMEPLAY'));
+            section.append(play);
+          }
+          root.append(section);
+        });
+        break;
+      }
       case 'spotlight': {
         const value = makeElement('div', 'spotlight__value', visual.value);
         addCounter(value, visual.value, counters);
@@ -1422,153 +1525,26 @@
         break;
       }
       case 'mood-carousel': {
-        const tabs = makeElement('div', 'mood-carousel__tabs');
-        tabs.setAttribute('role', 'tablist');
-        tabs.setAttribute('aria-label', 'Choose a game');
-        const viewport = makeElement('div', 'mood-carousel__viewport');
-        const panels = [];
-        const createPoll = (game, gameIndex, kind) => {
-          const poll = makeElement('section', `mood-carousel__poll mood-carousel__poll--${kind}`);
-          poll.dataset.kind = kind;
-          poll.setAttribute('aria-label', `${game.title} mood question after ${kind === 'local' ? 'local clip' : 'YouTube video'}`);
-          poll.append(
-            makeElement('span', 'mood-carousel__poll-kicker', kind === 'local' ? 'CLIP 1 / 2 - YOUR VIBE' : 'CLIP 2 / 2 - YOUR VIBE'),
-            makeElement('h3', 'mood-carousel__question-title', 'What vibe did you feel?'),
-            makeElement('p', 'mood-carousel__poll-hint', 'No right answer. Pick the feeling you got.')
+        const grid = makeElement('div', 'mood-gallery');
+        grid.setAttribute('aria-label', 'Choose a game clip');
+        visual.games.forEach((game, index) => {
+          const card = makeElement('button', 'mood-gallery__card');
+          card.type = 'button';
+          card.dataset.gameIndex = String(index);
+          card.setAttribute('aria-label', `Play ${game.title}`);
+          const image = makeElement('img', 'mood-gallery__image');
+          image.src = game.snapshot;
+          image.alt = '';
+          const copy = makeElement('span', 'mood-gallery__copy');
+          copy.append(
+            makeElement('span', 'mood-gallery__number', `0${index + 1} / GAME CLIP`),
+            makeElement('span', 'mood-gallery__title', game.title),
+            makeElement('span', 'mood-gallery__action', 'PLAY CLIP  >')
           );
-          const choices = makeElement('div', 'mood-carousel__choices');
-          choices.setAttribute('role', 'group');
-          choices.setAttribute('aria-label', 'Choose the vibe you felt');
-          [
-            'PLAYFUL / WARM',
-            'TENSE / UNEASY',
-            'CURIOUS / MYSTERIOUS',
-            'GRAND / AWE-INSPIRING'
-          ].forEach((label, choiceIndex) => {
-            const choice = makeElement('button', 'mood-carousel__choice');
-            choice.type = 'button';
-            choice.dataset.choiceIndex = String(choiceIndex);
-            choice.setAttribute('aria-pressed', 'false');
-            choice.append(
-              makeElement('span', 'mood-carousel__choice-letter', String.fromCharCode(65 + choiceIndex)),
-              makeElement('span', 'mood-carousel__choice-label', label)
-            );
-            choices.append(choice);
-          });
-          const status = makeElement('p', 'mood-carousel__vote-status');
-          status.setAttribute('aria-live', 'polite');
-          status.hidden = true;
-          const skip = makeElement('button', 'mood-carousel__skip-vote', 'SKIP THIS VOTE');
-          skip.type = 'button';
-          const continueButton = makeElement('button', 'mood-carousel__next-step');
-          continueButton.type = 'button';
-          continueButton.textContent = kind === 'local' ? 'PLAY YOUTUBE VIDEO' : 'DONE WITH THIS GAME';
-          poll.append(choices, status, skip, continueButton);
-          return poll;
-        };
-
-        visual.games.forEach((game, gameIndex) => {
-          const tab = makeElement('button', 'mood-carousel__tab', game.title);
-          tab.type = 'button';
-          tab.id = `mood-game-tab-${gameIndex}`;
-          tab.setAttribute('role', 'tab');
-          tab.setAttribute('aria-controls', `mood-game-panel-${gameIndex}`);
-          tab.setAttribute('aria-selected', String(gameIndex === 0));
-          tab.tabIndex = gameIndex === 0 ? 0 : -1;
-          tabs.append(tab);
-
-          const panel = makeElement('section', 'mood-carousel__panel');
-          panel.id = `mood-game-panel-${gameIndex}`;
-          panel.setAttribute('role', 'tabpanel');
-          panel.setAttribute('aria-labelledby', tab.id);
-          panel.hidden = gameIndex !== 0;
-          panel.dataset.gameIndex = String(gameIndex);
-
-          const localStage = makeElement('section', 'mood-carousel__media-stage mood-carousel__media-stage--local');
-          localStage.dataset.kind = 'local';
-          localStage.append(makeElement('span', 'mood-carousel__clip-kind', game.localClipTitle || 'LOCAL CLIP / 1 OF 2'));
-          if (game.localClipNotice) {
-            localStage.classList.add('mood-carousel__media-stage--notice');
-            localStage.append(makeElement('p', 'mood-carousel__content-note', game.localClipNotice));
-          }
-          const localFrame = makeElement('div', 'mood-carousel__frame');
-          const localVideo = makeElement('video', 'mood-carousel__local-video');
-          localVideo.playsInline = true;
-          localVideo.preload = 'none';
-          localVideo.volume = game.localClipNotice ? 0.35 : 1;
-          localVideo.setAttribute('aria-label', game.localClipTitle || `${game.title} local gameplay clip`);
-          const source = makeElement('source');
-          source.dataset.src = game.localClip;
-          source.type = 'video/mp4';
-          localVideo.append(source);
-          const localPlay = makeElement('button', 'mood-carousel__play');
-          localPlay.type = 'button';
-          localPlay.dataset.action = 'play-local';
-          localPlay.setAttribute('aria-label', `Play ${game.title} local clip`);
-          localPlay.append(makeMaterialIcon('play_arrow', 'material-icon'), makeElement('span', '', 'PLAY'));
-          const localAsk = makeElement('button', 'mood-carousel__skip-question');
-          localAsk.type = 'button';
-          localAsk.dataset.action = 'skip-question-local';
-          localAsk.textContent = 'SKIP TO QUESTION';
-          localAsk.hidden = true;
-          const missing = makeElement('div', 'mood-carousel__missing');
-          missing.hidden = true;
-          missing.append(
-            makeElement('span', 'mood-carousel__missing-label', 'LOCAL CLIP NOT AVAILABLE'),
-            makeElement('p', 'mood-carousel__missing-copy', 'Add an approved clip here, then play the YouTube video.'),
-            makeElement('code', 'mood-carousel__missing-file', game.localClipName || 'Local clip file')
-          );
-          const skipLocal = makeElement('button', 'mood-carousel__skip-local', 'CONTINUE TO YOUTUBE');
-          skipLocal.type = 'button';
-          skipLocal.dataset.action = 'skip-local';
-          skipLocal.hidden = true;
-          localFrame.append(localVideo, localPlay, missing, skipLocal);
-          localStage.append(localFrame, localAsk);
-          const localPoll = createPoll(game, gameIndex, 'local');
-          localPoll.hidden = true;
-
-          const youtubeStage = makeElement('section', 'mood-carousel__media-stage mood-carousel__media-stage--youtube');
-          youtubeStage.dataset.kind = 'youtube';
-          youtubeStage.hidden = true;
-          youtubeStage.append(makeElement('span', 'mood-carousel__clip-kind', 'YOUTUBE VIDEO / 2 OF 2'));
-          const youtubeFrame = makeElement('div', 'mood-carousel__frame');
-          const youtubeVideo = makeElement('iframe', 'mood-carousel__video');
-          youtubeVideo.id = `mood-youtube-player-${gameIndex}`;
-          youtubeVideo.title = game.videoTitle;
-          youtubeVideo.loading = 'lazy';
-          youtubeVideo.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
-          youtubeVideo.referrerPolicy = 'strict-origin-when-cross-origin';
-          youtubeVideo.allowFullscreen = true;
-          const playerOrigin = ['http:', 'https:'].includes(window.location.protocol)
-            ? `&origin=${encodeURIComponent(window.location.origin)}`
-            : '';
-          youtubeVideo.dataset.embedSrc = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(game.youtubeId)}?controls=1&rel=0&playsinline=1&enablejsapi=1${playerOrigin}`;
-          const youtubePlay = makeElement('button', 'mood-carousel__play');
-          youtubePlay.type = 'button';
-          youtubePlay.disabled = true;
-          youtubePlay.dataset.action = 'play-youtube';
-          youtubePlay.setAttribute('aria-label', `Play ${game.videoTitle}`);
-          youtubePlay.append(makeMaterialIcon('play_arrow', 'material-icon'), makeElement('span', '', 'LOADING VIDEO'));
-          const youtubeAsk = makeElement('button', 'mood-carousel__skip-question');
-          youtubeAsk.type = 'button';
-          youtubeAsk.dataset.action = 'skip-question';
-          youtubeAsk.textContent = 'SKIP TO QUESTION';
-          youtubeAsk.hidden = true;
-          youtubeFrame.append(youtubeVideo, youtubePlay);
-          youtubeStage.append(youtubeFrame, youtubeAsk);
-          const youtubePoll = createPoll(game, gameIndex, 'youtube');
-          youtubePoll.hidden = true;
-
-          const done = makeElement('div', 'mood-carousel__done');
-          done.hidden = true;
-          done.append(
-            makeElement('span', 'mood-carousel__poll-kicker', 'VIBE CHECK COMPLETE'),
-            makeElement('h3', 'mood-carousel__question-title', 'Choose another game above.')
-          );
-          panel.append(localStage, localPoll, youtubeStage, youtubePoll, done);
-          viewport.append(panel);
+          card.append(image, copy);
+          grid.append(card);
         });
-        root.append(tabs, viewport);
+        root.append(grid);
         break;
       }
       case 'choices': {
@@ -1645,11 +1621,155 @@
     if (visual.type === 'game-type-cards') gameTypeCleanup = bindGameTypeCards(root, visual.cards);
     if (visual.type === 'camera-cards') cameraCardCleanup = bindCameraCards(root, visual.cards);
     if (visual.type === 'mood-carousel') moodCarouselCleanup = bindMoodCarousel(root, visual.games);
+    if (visual.type === 'game-ux' && visual.backdrop) gameUxCleanup = bindGameUxBackdrop(root, visual.examples[0]);
     if (visual.type === 'launch-showcase' && !reducedMotion) {
       slot.querySelectorAll('.launch-showcase__video').forEach((video) => video.play()?.catch(() => {}));
     }
     if (isLaunchSequence) renderLaunchSequenceContent(root, visual, revealStep, false);
-    animateMetrics(counters, metricCards, deferMetricCounters, visual.revealStagger);
+    if (visual.type === 'launch-showcase') animateShowcaseKpis(root, showcaseKpis, deferMetricCounters);
+    else if (visual.revealStyle === 'stacked') animateStackedMetrics(metricCards, counters);
+    else {
+      animateMetrics(counters, metricCards, deferMetricCounters, visual.revealStagger);
+      animateVisualBody(root, visual.type);
+    }
+  }
+
+  function bindGameUxBackdrop(root, example) {
+    const backdrop = makeElement('div', 'game-ux-backdrop');
+    backdrop.setAttribute('aria-hidden', 'true');
+    const backgroundVideo = makeElement('video', 'game-ux-backdrop__video');
+    backgroundVideo.src = example.video;
+    backgroundVideo.preload = 'auto';
+    backgroundVideo.muted = true;
+    backgroundVideo.loop = true;
+    backgroundVideo.playsInline = true;
+    backdrop.append(backgroundVideo);
+    experience.prepend(backdrop);
+
+    const dialog = makeElement('dialog', 'game-ux-player');
+    dialog.setAttribute('aria-label', `${example.game} gameplay`);
+    const player = makeElement('video', 'game-ux-player__video');
+    player.src = example.video;
+    player.preload = 'metadata';
+    player.playsInline = true;
+    player.controls = false;
+    observeGameplayVideo(player);
+    const toolbar = makeElement('header', 'game-ux-player__toolbar');
+    toolbar.append(makeElement('div', 'game-ux-player__title', `GAME: ${example.game}`));
+    const closeButton = makeElement('button', 'game-ux-player__close', 'CLOSE  X');
+    closeButton.type = 'button';
+    closeButton.setAttribute('aria-label', 'Close gameplay video');
+    toolbar.append(closeButton);
+    const controls = makeElement('div', 'mood-controls');
+    controls.setAttribute('role', 'group');
+    controls.setAttribute('aria-label', 'Video controls');
+    const progress = makeElement('input', 'mood-controls__progress');
+    progress.type = 'range';
+    progress.min = '0';
+    progress.max = '1000';
+    progress.value = '0';
+    progress.disabled = true;
+    progress.setAttribute('aria-label', 'Seek video');
+    const controlsRow = makeElement('div', 'mood-controls__row');
+    const playback = makeElement('button', 'mood-controls__play');
+    playback.type = 'button';
+    playback.setAttribute('aria-label', 'Pause video');
+    playback.append(makeMaterialIcon('pause'));
+    const clock = makeElement('span', 'mood-controls__time', '0:00 / --:--');
+    const status = makeElement('span', 'mood-controls__status');
+    status.setAttribute('aria-live', 'polite');
+    const sound = makeElement('div', 'mood-controls__sound');
+    const mute = makeElement('button', 'mood-controls__mute');
+    mute.type = 'button';
+    mute.append(makeMaterialIcon('volume_up'));
+    sound.append(mute);
+    controlsRow.append(playback, clock, status, sound);
+    controls.append(progress, controlsRow);
+    dialog.append(player, toolbar, controls);
+    experience.append(dialog);
+    const playButton = root.querySelector('.game-ux__play');
+    let disposing = false;
+    let controlsTimer;
+    const formatTime = (value) => {
+      if (!Number.isFinite(value) || value < 0) return '--:--';
+      const seconds = Math.floor(value);
+      const hours = Math.floor(seconds / 3600);
+      const minutes = Math.floor(seconds / 60) % 60;
+      const remaining = String(seconds % 60).padStart(2, '0');
+      return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${remaining}` : `${minutes}:${remaining}`;
+    };
+    const updateProgress = () => {
+      const duration = player.duration;
+      const valid = Number.isFinite(duration) && duration > 0;
+      progress.disabled = !valid;
+      if (!valid) return;
+      progress.value = String(Math.round(Math.min(1, player.currentTime / duration) * 1000));
+      progress.style.setProperty('--progress', `${Number(progress.value) / 10}%`);
+      progress.setAttribute('aria-valuetext', `${formatTime(player.currentTime)} of ${formatTime(duration)}`);
+      clock.textContent = `${formatTime(player.currentTime)} / ${formatTime(duration)}`;
+    };
+    const updateSound = () => {
+      mute.setAttribute('aria-label', player.muted ? 'Unmute video' : 'Mute video');
+      mute.setAttribute('aria-pressed', String(player.muted));
+      mute.querySelector('use').setAttribute('href', `./assets/icons/material-icons.svg#${player.muted ? 'volume_off' : 'volume_up'}`);
+    };
+    const showControls = () => {
+      dialog.classList.remove('is-controls-hidden');
+      clearTimeout(controlsTimer);
+      if (!player.paused) controlsTimer = setTimeout(() => {
+        if (!controls.matches(':hover') && !toolbar.matches(':hover') && !dialog.querySelector(':focus-visible')) {
+          dialog.classList.add('is-controls-hidden');
+        }
+      }, 2500);
+    };
+    const updatePlayback = () => {
+      playback.setAttribute('aria-label', player.paused ? 'Play video' : 'Pause video');
+      playback.querySelector('use').setAttribute('href', `./assets/icons/material-icons.svg#${player.paused ? 'play_arrow' : 'pause'}`);
+      showControls();
+    };
+    const togglePlayback = () => {
+      if (player.paused) player.play()?.catch(() => { status.textContent = 'PRESS PLAY'; });
+      else player.pause();
+    };
+    playButton.addEventListener('click', () => {
+      backgroundVideo.pause();
+      player.currentTime = 0;
+      player.muted = !soundOn;
+      updateSound();
+      status.textContent = '';
+      dialog.showModal();
+      closeButton.focus();
+      player.play()?.catch(() => { status.textContent = 'PRESS PLAY'; updatePlayback(); });
+    });
+    closeButton.addEventListener('click', () => dialog.close());
+    playback.addEventListener('click', togglePlayback);
+    player.addEventListener('click', togglePlayback);
+    mute.addEventListener('click', () => { player.muted = !player.muted; updateSound(); syncBackgroundMusic(); });
+    progress.addEventListener('input', () => {
+      if (Number.isFinite(player.duration) && player.duration > 0) player.currentTime = player.duration * Number(progress.value) / 1000;
+      updateProgress();
+    });
+    ['loadedmetadata', 'durationchange', 'timeupdate', 'seeked'].forEach((eventName) => player.addEventListener(eventName, updateProgress));
+    ['play', 'pause', 'ended'].forEach((eventName) => player.addEventListener(eventName, updatePlayback));
+    ['pointermove', 'pointerenter', 'focusin', 'keydown'].forEach((eventName) => dialog.addEventListener(eventName, showControls));
+    dialog.addEventListener('close', () => {
+      clearTimeout(controlsTimer);
+      const time = player.currentTime;
+      player.pause();
+      if (disposing) return;
+      try { backgroundVideo.currentTime = player.ended ? 0 : time; } catch { /* Metadata may still be loading. */ }
+      backgroundVideo.play()?.catch(() => {});
+      playButton.focus();
+    });
+    return () => {
+      disposing = true;
+      clearTimeout(controlsTimer);
+      if (dialog.open) dialog.close();
+      player.pause();
+      backgroundVideo.pause();
+      dialog.remove();
+      backdrop.remove();
+    };
   }
 
   function bindEffortCardPreviews(root) {
@@ -1794,306 +1914,406 @@
   }
 
   function bindMoodCarousel(root, games) {
-    const tabs = [...root.querySelectorAll('.mood-carousel__tab')];
-    const panels = [...root.querySelectorAll('.mood-carousel__panel')];
-    const states = games.map(() => ({ mode: 'local', votes: { local: null, youtube: null }, localError: false, transitionTimer: null }));
-    const youtubePlayers = Array(games.length).fill(null);
-    const youtubeReady = Array(games.length).fill(false);
-    const youtubePromises = Array(games.length).fill(null);
-    const refs = panels.map((panel) => ({
-      localStage: panel.querySelector('.mood-carousel__media-stage--local'),
-      localVideo: panel.querySelector('.mood-carousel__local-video'),
-      localPlay: panel.querySelector('[data-action="play-local"]'),
-      localAsk: panel.querySelector('[data-action="skip-question-local"]'),
-      missing: panel.querySelector('.mood-carousel__missing'),
-      skipLocal: panel.querySelector('[data-action="skip-local"]'),
-      localPoll: panel.querySelector('.mood-carousel__poll--local'),
-      youtubeStage: panel.querySelector('.mood-carousel__media-stage--youtube'),
-      youtubeFrame: panel.querySelector('.mood-carousel__video'),
-      youtubePlay: panel.querySelector('[data-action="play-youtube"]'),
-      youtubeAsk: panel.querySelector('[data-action="skip-question"]'),
-      youtubePoll: panel.querySelector('.mood-carousel__poll--youtube'),
-      done: panel.querySelector('.mood-carousel__done')
-    }));
-    let activeIndex = -1;
-    let disposed = false;
+    const cards = [...root.querySelectorAll('.mood-gallery__card')];
     const listeners = [];
-    const listen = (target, type, handler) => {
-      target.addEventListener(type, handler);
-      listeners.push(() => target.removeEventListener(type, handler));
+    let overlay = null;
+    let player = null;
+    let activeCard = null;
+    let flightScene = null;
+    let closing = false;
+    let disposed = false;
+    let session = 0;
+    let questionTimer = null;
+    let progressTimer = null;
+    let controlsTimer = null;
+    const listen = (target, type, handler, options) => {
+      target.addEventListener(type, handler, options);
+      listeners.push(() => target.removeEventListener(type, handler, options));
     };
-
-    const updatePoll = (index, kind) => {
-      const poll = kind === 'local' ? refs[index].localPoll : refs[index].youtubePoll;
-      const answer = states[index].votes[kind];
-      poll.querySelectorAll('.mood-carousel__choice').forEach((choice) => {
-        const label = choice.querySelector('.mood-carousel__choice-label').textContent;
-        choice.setAttribute('aria-pressed', String(answer === label));
-        choice.disabled = Boolean(answer && answer !== 'skipped');
-      });
-      const status = poll.querySelector('.mood-carousel__vote-status');
-      status.hidden = !answer;
-      if (answer === 'skipped') status.textContent = 'VOTE SKIPPED';
-      else if (answer) status.textContent = 'VOTE LOCKED / ' + answer;
-      poll.querySelector('.mood-carousel__skip-vote').hidden = Boolean(answer);
-      poll.querySelector('.mood-carousel__next-step').hidden = !answer;
+    const finishClose = (restoreFocus) => {
+      flightScene?.remove();
+      flightScene = null;
+      root.querySelector('.mood-gallery')?.classList.remove('is-opening');
+      activeCard?.classList.remove('is-launching');
+      overlay?.remove();
+      overlay = null;
+      if (restoreFocus && activeCard?.isConnected) activeCard.focus({ preventScroll: true });
+      activeCard = null;
+      closing = false;
     };
-
-    const transitionToQuestion = (index, kind) => {
-      const state = states[index];
-      const ref = refs[index];
-      if (activeIndex !== index || state.mode !== kind || state.transitionTimer) return;
-      if (kind === 'local') ref.localVideo.pause();
-      else youtubePlayers[index]?.pauseVideo();
-      const stage = kind === 'local' ? ref.localStage : ref.youtubeStage;
-      stage.classList.add('is-fading');
-      state.transitionTimer = setTimeout(() => {
-        state.transitionTimer = null;
-        if (state.mode !== kind) return;
-        state.mode = kind + '-poll';
-        ref.localStage.hidden = state.mode !== 'local';
-        ref.localPoll.hidden = state.mode !== 'local-poll';
-        ref.youtubeStage.hidden = state.mode !== 'youtube';
-        ref.youtubePoll.hidden = state.mode !== 'youtube-poll';
-        ref.done.hidden = state.mode !== 'done';
-        const poll = kind === 'local' ? ref.localPoll : ref.youtubePoll;
-        updatePoll(index, kind);
-        if (activeIndex === index) {
-          poll.classList.remove('is-entering');
-          void poll.offsetWidth;
-          poll.classList.add('is-entering');
-          setTimeout(() => poll.classList.remove('is-entering'), 520);
-          $('live-message').textContent = 'Mood question for ' + games[index].title + '. What vibe did you feel?';
-        }
-      }, 420);
-    };
-
-    const ensureYoutubePlayer = (index) => {
-      if (youtubeReady[index]) return Promise.resolve(youtubePlayers[index]);
-      if (youtubePromises[index]) return youtubePromises[index];
-      youtubePromises[index] = loadYouTubeIframeApi().then((api) => {
-        if (!api || disposed) return null;
-        return new Promise((resolve) => {
-          try {
-            youtubePlayers[index] = new api.Player(refs[index].youtubeFrame, {
-              events: {
-                onReady: (event) => {
-                  youtubeReady[index] = true;
-                  resolve(event.target);
-                  if (states[index].mode === 'youtube') {
-                    refs[index].youtubePlay.disabled = false;
-                    refs[index].youtubePlay.querySelector('span').textContent = 'PLAY';
-                  }
-                },
-                onStateChange: (event) => {
-                  if (event.data === api.PlayerState.ENDED && activeIndex === index && states[index].mode === 'youtube') {
-                    transitionToQuestion(index, 'youtube');
-                  }
-                },
-                onError: () => {
-                  refs[index].youtubePlay.disabled = false;
-                  refs[index].youtubePlay.querySelector('span').textContent = 'PLAY VIDEO';
-                  resolve(null);
-                }
-              }
-            });
-          } catch {
-            resolve(null);
-          }
-        });
-      }).catch(() => null);
-      return youtubePromises[index];
-    };
-
-    const setMode = (index, mode, entering = false) => {
-      const state = states[index];
-      const ref = refs[index];
-      state.mode = mode;
-      ref.localStage.hidden = mode !== 'local';
-      ref.localPoll.hidden = mode !== 'local-poll';
-      ref.youtubeStage.hidden = mode !== 'youtube';
-      ref.youtubePoll.hidden = mode !== 'youtube-poll';
-      ref.done.hidden = mode !== 'done';
-      ref.localStage.classList.remove('is-fading');
-      ref.youtubeStage.classList.remove('is-fading');
-
-      if (mode === 'local') {
-        if (state.localError) {
-          ref.localVideo.hidden = true;
-          ref.missing.hidden = false;
-          ref.skipLocal.hidden = false;
-          ref.localPlay.hidden = true;
-        } else {
-          const source = ref.localVideo.querySelector('source');
-          if (!source.getAttribute('src')) {
-            source.src = source.dataset.src;
-            ref.localVideo.load();
-          }
-          ref.localVideo.hidden = false;
-          ref.localVideo.controls = false;
-          ref.missing.hidden = true;
-          ref.skipLocal.hidden = true;
-          ref.localPlay.hidden = false;
-          ref.localPlay.disabled = false;
-          ref.localPlay.querySelector('span').textContent = 'PLAY';
-        }
-      } else if (mode === 'local-poll') {
-        updatePoll(index, 'local');
-        if (entering && activeIndex === index) {
-          ref.localPoll.classList.remove('is-entering');
-          void ref.localPoll.offsetWidth;
-          ref.localPoll.classList.add('is-entering');
-          setTimeout(() => ref.localPoll.classList.remove('is-entering'), 520);
-        }
-      } else if (mode === 'youtube') {
-        if (ref.youtubeFrame.getAttribute('src') !== ref.youtubeFrame.dataset.embedSrc) {
-          ref.youtubeFrame.src = ref.youtubeFrame.dataset.embedSrc;
-        }
-        ref.youtubeStage.classList.remove('is-playing');
-        ref.youtubePlay.hidden = false;
-        ref.youtubePlay.disabled = true;
-        ref.youtubePlay.querySelector('span').textContent = 'LOADING VIDEO';
-        ref.youtubeAsk.hidden = true;
-        ensureYoutubePlayer(index).then((player) => {
-          if (disposed || state.mode !== 'youtube') return;
-          ref.youtubePlay.disabled = false;
-          ref.youtubePlay.querySelector('span').textContent = player ? 'PLAY' : 'PLAY VIDEO';
-        });
-      } else if (mode === 'youtube-poll') {
-        updatePoll(index, 'youtube');
-        if (entering && activeIndex === index) {
-          ref.youtubePoll.classList.remove('is-entering');
-          void ref.youtubePoll.offsetWidth;
-          ref.youtubePoll.classList.add('is-entering');
-          setTimeout(() => ref.youtubePoll.classList.remove('is-entering'), 520);
-        }
-      }
-    };
-
-    const resetVideoForTab = (index) => {
-      const ref = refs[index];
-      const video = ref.localVideo;
-      video.pause();
-      if (Number.isFinite(video.duration)) video.currentTime = 0;
-      video.controls = false;
-      ref.localPlay.hidden = false;
-      ref.localAsk.hidden = true;
-      ref.localStage.classList.remove('is-playing', 'is-fading');
-
-      if (youtubePlayers[index] && youtubeReady[index]) {
-        youtubePlayers[index].pauseVideo();
-        youtubePlayers[index].seekTo(0, true);
-      }
-      ref.youtubePlay.hidden = false;
-      ref.youtubeAsk.hidden = true;
-      ref.youtubeStage.classList.remove('is-playing', 'is-fading');
-    };
-
-    const selectGame = (index, focusTab = false, userAction = false) => {
-      if (index < 0 || index >= games.length || index === activeIndex) return;
-      if (activeIndex >= 0) {
-        const previous = activeIndex;
-        if (states[previous].transitionTimer) {
-          clearTimeout(states[previous].transitionTimer);
-          states[previous].transitionTimer = null;
-        }
-        resetVideoForTab(previous);
-      }
-      activeIndex = index;
-      tabs.forEach((tab, tabIndex) => {
-        const selected = tabIndex === activeIndex;
-        tab.setAttribute('aria-selected', String(selected));
-        tab.tabIndex = selected ? 0 : -1;
-        panels[tabIndex].hidden = !selected;
-      });
-      if (focusTab) tabs[activeIndex].focus({ preventScroll: true });
-      setMode(activeIndex, states[activeIndex].mode);
-      if (userAction) tick();
-    };
-
-    panels.forEach((panel, index) => {
-      const ref = refs[index];
-      listen(ref.localVideo, 'ended', () => transitionToQuestion(index, 'local'));
-      listen(ref.localVideo, 'error', () => {
-        states[index].localError = true;
-        ref.localVideo.hidden = true;
-        ref.missing.hidden = false;
-        ref.localPlay.hidden = true;
-        ref.localAsk.hidden = true;
-        ref.skipLocal.hidden = false;
-      });
-      listen(ref.localPlay, 'click', () => {
-        ref.localVideo.controls = true;
-        ref.localVideo.play()?.then(() => {
-          ref.localStage.classList.add('is-playing');
-          ref.localPlay.hidden = true;
-          ref.localAsk.hidden = false;
-        }).catch(() => {
-          ref.localVideo.controls = false;
-          ref.localPlay.hidden = false;
-        });
-      });
-      listen(ref.localAsk, 'click', () => transitionToQuestion(index, 'local'));
-      listen(ref.skipLocal, 'click', () => setMode(index, 'youtube', true));
-      listen(ref.youtubeAsk, 'click', () => transitionToQuestion(index, 'youtube'));
-      listen(ref.youtubePlay, 'click', () => {
-        ref.youtubeStage.classList.add('is-playing');
-        ref.youtubePlay.hidden = true;
-        ref.youtubeAsk.hidden = false;
-        if (youtubePlayers[index] && youtubeReady[index]) youtubePlayers[index].playVideo();
-        else refs[index].youtubeFrame.contentWindow?.postMessage(
-          JSON.stringify({ event: 'command', func: 'playVideo', args: [] }),
-          'https://www.youtube-nocookie.com'
-        );
-      });
-
-      ['local', 'youtube'].forEach((kind) => {
-        const poll = kind === 'local' ? ref.localPoll : ref.youtubePoll;
-        poll.querySelectorAll('.mood-carousel__choice').forEach((choice) => listen(choice, 'click', () => {
-          states[index].votes[kind] = choice.querySelector('.mood-carousel__choice-label').textContent;
-          updatePoll(index, kind);
-        }));
-        listen(poll.querySelector('.mood-carousel__skip-vote'), 'click', () => {
-          states[index].votes[kind] = 'skipped';
-          updatePoll(index, kind);
-        });
-        listen(poll.querySelector('.mood-carousel__next-step'), 'click', () => {
-          if (kind === 'local') setMode(index, 'youtube', true);
-          else setMode(index, 'done', true);
-        });
-      });
-    });
-
-    tabs.forEach((tab, index) => listen(tab, 'click', () => selectGame(index, false, true)));
-    listen(root, 'keydown', (event) => {
-      if (event.target.closest?.('video')) {
-        event.stopPropagation();
+    const close = (restoreFocus = true) => {
+      if (!overlay || (closing && restoreFocus)) return;
+      closing = true;
+      session += 1;
+      const closeToken = session;
+      clearTimeout(questionTimer);
+      clearInterval(progressTimer);
+      clearTimeout(controlsTimer);
+      progressTimer = null;
+      overlay?.querySelector('video')?.pause();
+      try { player?.destroy(); } catch { /* The player may already be detached. */ }
+      player = null;
+      flightScene?.remove();
+      flightScene = null;
+      if (!restoreFocus || reducedMotion || !activeCard?.isConnected) {
+        finishClose(restoreFocus);
         return;
       }
-      if (event.target.closest?.('[role="tab"]') && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
-        event.preventDefault();
-        event.stopPropagation();
-        const delta = event.key === 'ArrowRight' ? 1 : -1;
-        selectGame((activeIndex + delta + games.length) % games.length, true, true);
-      }
-    });
-
-    activeIndex = -1;
-    selectGame(0);
-    const cleanup = () => {
-      disposed = true;
-      listeners.forEach((remove) => remove());
-      states.forEach((state) => { if (state.transitionTimer) clearTimeout(state.transitionTimer); });
-      panels.forEach((panel) => panel.querySelector('.mood-carousel__local-video')?.pause());
-      youtubePlayers.forEach((player) => {
-        try { player?.destroy(); } catch { /* The iframe is removed with its slide. */ }
-      });
-      panels.forEach((panel) => {
-        const iframe = panel.querySelector('.mood-carousel__video');
-        if (iframe.getAttribute('src')) iframe.src = 'about:blank';
+      const card = activeCard;
+      const rect = card.getBoundingClientRect();
+      const scene = makeElement('div', 'mood-gallery__flight');
+      scene.setAttribute('aria-hidden', 'true');
+      const front = card.cloneNode(true);
+      front.classList.remove('is-launching');
+      front.classList.add('mood-gallery__flight-face');
+      front.tabIndex = -1;
+      scene.append(front);
+      Object.assign(scene.style, { left: '0px', top: '0px', width: `${window.innerWidth}px`, height: `${window.innerHeight}px` });
+      $('app').append(scene);
+      flightScene = scene;
+      card.classList.add('is-launching');
+      card.parentElement?.classList.add('is-opening');
+      overlay.style.pointerEvents = 'none';
+      overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' });
+      const animation = scene.animate([
+        { left: '0px', top: '0px', width: `${window.innerWidth}px`, height: `${window.innerHeight}px`, opacity: 0 },
+        { left: '0px', top: '0px', width: `${window.innerWidth}px`, height: `${window.innerHeight}px`, opacity: 1, offset: .18 },
+        { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`, opacity: 1 }
+      ], { duration: 700, easing: 'cubic-bezier(.22,.7,.18,1)', fill: 'forwards' });
+      animation.finished.then(() => {
+        if (closeToken === session && closing) finishClose(true);
+      }).catch(() => {
+        if (closeToken === session && closing) finishClose(true);
       });
     };
-    return cleanup;
+    const open = (index) => {
+      if (overlay || disposed) return;
+      const game = games[index];
+      const card = cards[index];
+      const token = ++session;
+      let opening = true;
+      let localVideo = null;
+      let playerReady = false;
+      let playing = false;
+      let scrubbing = false;
+      let muted = false;
+      activeCard = card;
+      overlay = makeElement('section', 'mood-player');
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.setAttribute('aria-label', `${game.title} clip and mood question`);
+      overlay.tabIndex = -1;
+      const toolbar = makeElement('header', 'mood-player__toolbar');
+      const title = makeElement('div', 'mood-player__title', `GAME: ${game.title}`);
+      const closeButton = makeElement('button', 'mood-player__close', 'CLOSE  X');
+      closeButton.type = 'button';
+      closeButton.setAttribute('aria-label', 'Close clip and return to games');
+      toolbar.append(title, closeButton);
+      const stage = makeElement('div', 'mood-player__stage');
+      const media = makeElement('div', 'mood-player__media');
+      const surface = makeElement('button', 'mood-player__surface');
+      surface.type = 'button';
+      surface.setAttribute('aria-label', 'Play video');
+      const centerPlay = makeElement('span', 'mood-player__center-play');
+      centerPlay.setAttribute('aria-hidden', 'true');
+      centerPlay.append(makeMaterialIcon('play_arrow'));
+      surface.append(centerPlay);
+      media.append(surface);
+      const skip = makeElement('button', 'mood-player__skip', 'SKIP TO QUESTION');
+      skip.type = 'button';
+      const controls = makeElement('div', 'mood-controls');
+      controls.setAttribute('role', 'group');
+      controls.setAttribute('aria-label', 'Video controls');
+      const progress = makeElement('input', 'mood-controls__progress');
+      progress.type = 'range';
+      progress.min = '0';
+      progress.max = '1000';
+      progress.value = '0';
+      progress.disabled = true;
+      progress.setAttribute('aria-label', 'Seek video');
+      const controlsRow = makeElement('div', 'mood-controls__row');
+      const playButton = makeElement('button', 'mood-controls__play');
+      playButton.type = 'button';
+      playButton.disabled = true;
+      playButton.setAttribute('aria-label', 'Play video');
+      playButton.append(makeMaterialIcon('play_arrow'));
+      const clock = makeElement('span', 'mood-controls__time', '0:00 / --:--');
+      const playerStatus = makeElement('span', 'mood-controls__status', 'LOADING');
+      playerStatus.setAttribute('aria-live', 'polite');
+      const sound = makeElement('div', 'mood-controls__sound');
+      const muteButton = makeElement('button', 'mood-controls__mute');
+      muteButton.type = 'button';
+      muteButton.disabled = true;
+      muteButton.setAttribute('aria-label', 'Mute video');
+      muteButton.setAttribute('aria-pressed', 'false');
+      muteButton.append(makeMaterialIcon('volume_up'));
+      sound.append(muteButton);
+      controlsRow.append(playButton, clock, playerStatus, sound, skip);
+      controls.append(progress, controlsRow);
+      const poll = makeElement('section', 'mood-carousel__poll mood-player__poll');
+      poll.hidden = true;
+      poll.setAttribute('aria-label', `Mood question for ${game.title}`);
+      poll.append(
+        makeElement('span', 'mood-carousel__poll-kicker', 'YOUR IMPRESSION'),
+        makeElement('h3', 'mood-carousel__question-title', 'What vibe did you feel?'),
+        makeElement('p', 'mood-carousel__poll-hint', 'No right answer. Pick the feeling you got.')
+      );
+      const choices = makeElement('div', 'mood-carousel__choices');
+      choices.setAttribute('role', 'group');
+      choices.setAttribute('aria-label', 'Choose the vibe you felt');
+      ['PLAYFUL / WARM', 'TENSE / UNEASY', 'CURIOUS / MYSTERIOUS', 'GRAND / AWE-INSPIRING'].forEach((label, choiceIndex) => {
+        const choice = makeElement('button', 'mood-carousel__choice');
+        choice.type = 'button';
+        choice.setAttribute('aria-pressed', 'false');
+        choice.append(makeElement('span', 'mood-carousel__choice-letter', String.fromCharCode(65 + choiceIndex)), makeElement('span', 'mood-carousel__choice-label', label));
+        choice.addEventListener('click', () => {
+          choices.querySelectorAll('button').forEach((item) => { item.setAttribute('aria-pressed', String(item === choice)); item.disabled = true; });
+          status.hidden = false;
+          status.textContent = 'VOTE LOCKED / ' + label;
+          returnButton.hidden = false;
+          skipVote.hidden = true;
+        });
+        choices.append(choice);
+      });
+      const status = makeElement('p', 'mood-carousel__vote-status');
+      status.hidden = true;
+      status.setAttribute('aria-live', 'polite');
+      const skipVote = makeElement('button', 'mood-carousel__skip-vote', 'SKIP THIS VOTE');
+      skipVote.type = 'button';
+      const returnButton = makeElement('button', 'mood-carousel__next-step', 'BACK TO GAMES');
+      returnButton.type = 'button';
+      returnButton.hidden = true;
+      poll.append(choices, status, skipVote, returnButton);
+      stage.append(media, poll);
+      overlay.append(toolbar, stage);
+      overlay.append(controls);
+      $('app').append(overlay);
+      overlay.addEventListener('keydown', (event) => {
+        if (['ArrowLeft', 'ArrowRight', ' ', 'Home', 'End'].includes(event.key)) event.stopPropagation();
+      });
+      closeButton.addEventListener('click', () => close());
+      returnButton.addEventListener('click', () => close());
+      skipVote.addEventListener('click', () => close());
+      let transitioning = false;
+      const scheduleControlsHide = () => {
+        clearTimeout(controlsTimer);
+        if (!playing || transitioning || token !== session) return;
+        controlsTimer = setTimeout(() => {
+          if (!overlay || token !== session || !playing || transitioning) return;
+          const focused = document.activeElement;
+          if (controls.matches(':hover') || toolbar.matches(':hover') ||
+              ((controls.contains(focused) || toolbar.contains(focused)) && focused.matches(':focus-visible'))) {
+            scheduleControlsHide();
+            return;
+          }
+          overlay.classList.add('is-controls-hidden');
+        }, 2500);
+      };
+      const showControls = () => {
+        if (!overlay || token !== session || transitioning) return;
+        overlay.classList.remove('is-controls-hidden');
+        scheduleControlsHide();
+      };
+      overlay.addEventListener('pointermove', showControls);
+      overlay.addEventListener('pointerenter', showControls);
+      overlay.addEventListener('pointerleave', scheduleControlsHide);
+      overlay.addEventListener('focusin', showControls);
+      overlay.addEventListener('focusout', scheduleControlsHide);
+      overlay.addEventListener('keydown', showControls);
+      const setPlaying = (value) => {
+        if (!overlay || token !== session) return;
+        playing = value;
+        playButton.setAttribute('aria-label', value ? 'Pause video' : 'Play video');
+        surface.setAttribute('aria-label', value ? 'Pause video' : 'Play video');
+        overlay.classList.toggle('is-paused', !value);
+        playButton.querySelector('use').setAttribute('href', `./assets/icons/material-icons.svg#${value ? 'pause' : 'play_arrow'}`);
+        playerStatus.textContent = '';
+        showControls();
+      };
+      const formatTime = (value) => {
+        if (!Number.isFinite(value) || value < 0) return '--:--';
+        const seconds = Math.floor(value);
+        const hours = Math.floor(seconds / 3600);
+        const minutes = Math.floor(seconds / 60) % 60;
+        const remaining = String(seconds % 60).padStart(2, '0');
+        return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${remaining}` : `${minutes}:${remaining}`;
+      };
+      const updateProgress = () => {
+        if (token !== session || !overlay || transitioning) return;
+        let duration = 0;
+        let current = 0;
+        if (localVideo) { duration = localVideo.duration; current = localVideo.currentTime; }
+        else if (playerReady) {
+          try { duration = player.getDuration(); current = player.getCurrentTime(); } catch { return; }
+        }
+        if (!Number.isFinite(duration) || duration <= 0) return;
+        progress.disabled = false;
+        if (!scrubbing) progress.value = String(Math.round(Math.min(1, current / duration) * 1000));
+        progress.style.setProperty('--progress', `${Number(progress.value) / 10}%`);
+        progress.setAttribute('aria-valuetext', `${formatTime(current)} of ${formatTime(duration)}`);
+        clock.textContent = `${formatTime(current)} / ${formatTime(duration)}`;
+      };
+      const setMuted = (value) => {
+        muted = value;
+        muteButton.setAttribute('aria-label', value ? 'Unmute video' : 'Mute video');
+        muteButton.setAttribute('aria-pressed', String(value));
+        muteButton.querySelector('use').setAttribute('href', `./assets/icons/material-icons.svg#${value ? 'volume_off' : 'volume_up'}`);
+        if (localVideo) localVideo.muted = value;
+        else if (playerReady) { if (value) player.mute(); else player.unMute(); }
+      };
+      const startPlayback = () => {
+        if (transitioning || token !== session) return;
+        if (localVideo) localVideo.play()?.catch(() => { setPlaying(false); playerStatus.textContent = 'PRESS PLAY'; });
+        else if (playerReady) player.playVideo();
+      };
+      const togglePlayback = () => {
+        if (playing) { if (localVideo) localVideo.pause(); else if (playerReady) player.pauseVideo(); }
+        else startPlayback();
+        showControls();
+      };
+      playButton.addEventListener('click', togglePlayback);
+      surface.addEventListener('click', togglePlayback);
+      overlay.addEventListener('keydown', (event) => {
+        if ((event.target === overlay || event.target === surface) && (event.key === ' ' || event.key.toLowerCase() === 'k')) {
+          event.preventDefault();
+          event.stopPropagation();
+          togglePlayback();
+        }
+      });
+      progress.addEventListener('pointerdown', () => { scrubbing = true; });
+      progress.addEventListener('input', () => {
+        let duration = localVideo?.duration;
+        if (!localVideo && playerReady) duration = player.getDuration();
+        if (!Number.isFinite(duration) || duration <= 0) return;
+        const target = duration * Number(progress.value) / 1000;
+        if (localVideo) localVideo.currentTime = target;
+        else if (playerReady) player.seekTo(target, true);
+        clock.textContent = `${formatTime(target)} / ${formatTime(duration)}`;
+        progress.style.setProperty('--progress', `${Number(progress.value) / 10}%`);
+        progress.setAttribute('aria-valuetext', `${formatTime(target)} of ${formatTime(duration)}`);
+      });
+      ['change', 'pointerup', 'pointercancel'].forEach((eventName) => progress.addEventListener(eventName, () => { scrubbing = false; updateProgress(); }));
+      muteButton.addEventListener('click', () => setMuted(!muted));
+      const showQuestion = () => {
+        if (!overlay || token !== session || !poll.hidden || transitioning) return;
+        transitioning = true;
+        clearInterval(progressTimer);
+        clearTimeout(controlsTimer);
+        progressTimer = null;
+        media.querySelector('video')?.pause();
+        try { player?.pauseVideo(); } catch { /* The iframe may still be loading. */ }
+        media.classList.add('is-fading');
+        controls.hidden = true;
+        overlay.classList.remove('is-controls-hidden', 'is-paused');
+        questionTimer = setTimeout(() => {
+          if (!overlay || token !== session) return;
+          media.hidden = true;
+          poll.hidden = false;
+          poll.classList.add('is-entering');
+          $('live-message').textContent = `Mood question for ${game.title}. What vibe did you feel?`;
+        }, reducedMotion ? 0 : 420);
+      };
+      skip.addEventListener('click', showQuestion);
+      if (game.clip) {
+        const video = makeElement('video', 'mood-player__video');
+        localVideo = video;
+        video.src = game.clip;
+        video.playsInline = true;
+        video.controls = false;
+        video.volume = 1;
+        video.setAttribute('aria-label', `${game.title} gameplay clip`);
+        video.addEventListener('ended', showQuestion);
+        video.addEventListener('loadedmetadata', updateProgress);
+        video.addEventListener('timeupdate', updateProgress);
+        video.addEventListener('play', () => setPlaying(true));
+        video.addEventListener('pause', () => { if (!transitioning && !video.ended) setPlaying(false); });
+        video.addEventListener('waiting', () => { playerStatus.textContent = 'BUFFERING'; });
+        video.addEventListener('playing', () => setPlaying(true));
+        video.addEventListener('error', () => { playerStatus.textContent = 'VIDEO UNAVAILABLE'; media.append(makeElement('p', 'mood-player__error', 'This clip could not be loaded.')); });
+        media.prepend(video);
+        playButton.disabled = false;
+        muteButton.disabled = false;
+        video.preload = 'auto';
+        video.load();
+      } else {
+        const iframe = makeElement('iframe', 'mood-player__video');
+        iframe.title = game.videoTitle;
+        iframe.tabIndex = -1;
+        iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+        iframe.allowFullscreen = true;
+        const origin = ['http:', 'https:'].includes(window.location.protocol) ? `&origin=${encodeURIComponent(window.location.origin)}` : '';
+        iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(game.youtubeId)}?autoplay=0&controls=0&disablekb=1&rel=0&playsinline=1&enablejsapi=1${origin}`;
+        media.prepend(iframe);
+        loadYouTubeIframeApi().then((api) => {
+          if (disposed || token !== session) return;
+          if (!api) { playerStatus.textContent = 'VIDEO UNAVAILABLE'; return; }
+          player = new api.Player(iframe, { events: {
+            onReady: (event) => {
+              if (token !== session) return;
+              playerReady = true;
+              event.target.setVolume(100);
+              event.target.unMute();
+              playButton.disabled = false;
+              muteButton.disabled = false;
+              updateProgress();
+              if (!opening && !transitioning) startPlayback();
+            },
+            onStateChange: (event) => {
+              if (token !== session) return;
+              if (event.data === api.PlayerState.ENDED) showQuestion();
+              else if (event.data === api.PlayerState.PLAYING) setPlaying(true);
+              else if (event.data === api.PlayerState.PAUSED) setPlaying(false);
+              else if (event.data === api.PlayerState.BUFFERING) playerStatus.textContent = 'BUFFERING';
+              updateProgress();
+            },
+            onError: () => { playerStatus.textContent = 'VIDEO UNAVAILABLE'; playButton.disabled = true; },
+            onAutoplayBlocked: () => { setPlaying(false); playerStatus.textContent = 'PRESS PLAY'; }
+          }});
+        });
+      }
+      progressTimer = setInterval(updateProgress, 250);
+      const rect = card.getBoundingClientRect();
+      const scene = makeElement('div', 'mood-gallery__flight');
+      scene.setAttribute('aria-hidden', 'true');
+      const front = card.cloneNode(true);
+      front.classList.add('mood-gallery__flight-face');
+      front.tabIndex = -1;
+      scene.append(front);
+      Object.assign(scene.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
+      $('app').append(scene);
+      flightScene = scene;
+      card.classList.add('is-launching');
+      card.parentElement.classList.add('is-opening');
+      const duration = reducedMotion ? 0 : 700;
+      const animation = scene.animate([
+        { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`, opacity: 1 },
+        { left: '0px', top: '0px', width: `${window.innerWidth}px`, height: `${window.innerHeight}px`, opacity: 1 }
+      ], { duration, easing: 'cubic-bezier(.22,.7,.18,1)', fill: 'forwards' });
+      animation.finished.then(() => {
+        scene.remove();
+        if (flightScene === scene) flightScene = null;
+        if (token !== session || !overlay) return;
+        card.classList.remove('is-launching');
+        card.parentElement?.classList.remove('is-opening');
+        opening = false;
+        if (!transitioning) {
+          startPlayback();
+        }
+      }).catch(() => scene.remove());
+      overlay.animate([{ opacity: 0 }, { opacity: 0, offset: .85 }, { opacity: 1 }], { duration, fill: 'both' });
+      overlay.focus({ preventScroll: true });
+      tick();
+    };
+    cards.forEach((card, index) => listen(card, 'click', () => open(index)));
+    listen(document, 'keydown', (event) => {
+      if (!overlay) return;
+      if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); close(); }
+    }, true);
+    return () => {
+      disposed = true;
+      close(false);
+      listeners.forEach((remove) => remove());
+    };
   }
   function createCameraVideoOverlay(entry, index, onDialogClosed) {
     const id = `camera-video-${entry.id}`;
@@ -2593,6 +2813,122 @@
     counters.push({ element, prefix, suffix, decimals, start, increment, text });
   }
 
+  function animateBodyCards(elements) {
+    if (!window.gsap || reducedMotion || elements.length < 2) return;
+    const rects = elements.map((element) => element.getBoundingClientRect());
+    const origin = rects[0];
+    const timeline = window.gsap.timeline({
+      onComplete: () => window.gsap.set(elements, { clearProps: 'zIndex' })
+    });
+    elements.forEach((element, index) => {
+      window.gsap.set(element, { zIndex: elements.length - index });
+      if (!index) return;
+      timeline.fromTo(element,
+        { x: origin.left - rects[index].left, y: origin.top - rects[index].top, opacity: 0 },
+        { x: 0, y: 0, opacity: 1, duration: .75, ease: 'power2.out', clearProps: 'transform,opacity' },
+        .06 + (index - 1) * .2
+      );
+    });
+  }
+
+  function animateVisualBody(root, type) {
+    if (!window.gsap || reducedMotion) return;
+    let cards;
+    switch (type) {
+      case 'opening-video':
+      case 'launch-sequence':
+        return;
+      case 'effort-cards':
+        cards = [...root.querySelectorAll('.effort-card')];
+        break;
+      case 'game-type-cards':
+        cards = [...root.querySelectorAll('.game-type-card')];
+        break;
+      case 'camera-cards':
+        cards = [...root.querySelectorAll('.camera-views__list .camera-card'), root.querySelector('.camera-views__preview')].filter(Boolean);
+        break;
+      case 'mood-carousel':
+        cards = [...root.querySelectorAll('.mood-gallery__card')];
+        break;
+      case 'game-ux':
+        cards = [...root.querySelectorAll('.game-ux__example')];
+        break;
+      default:
+        cards = [...root.children].filter((element) => !element.hidden);
+    }
+    animateBodyCards(cards);
+  }
+
+  function animateShowcaseKpis(root, kpis, deferEntrance = false) {
+    if (!window.gsap || reducedMotion) return;
+    const [firstCard, secondCard] = root.querySelectorAll('.launch-showcase__game');
+    const videoCard = root.querySelector('.launch-showcase__media');
+    const followingCards = [secondCard, videoCard].filter(Boolean);
+    window.gsap.set(followingCards, { opacity: 0 });
+    window.gsap.set(kpis.map((kpi) => kpi.row), { autoAlpha: 0, y: 16 });
+    const startEntrance = () => {
+      pendingMetricEntrance = null;
+      root.querySelector('.launch-showcase__video')?.play()?.catch(() => {});
+      const origin = firstCard.getBoundingClientRect();
+      const timeline = window.gsap.timeline();
+      followingCards.forEach((card, index) => {
+        const destination = card.getBoundingClientRect();
+        timeline.fromTo(card,
+          { x: origin.left - destination.left, y: origin.top - destination.top, opacity: 0 },
+          { x: 0, y: 0, opacity: 1, duration: .75, ease: 'power2.out', clearProps: 'transform' },
+          .06 + index * .2
+        );
+      });
+      const cardKpiCounts = new Map();
+      kpis.forEach(({ row, value, text }) => {
+        const card = row.closest('.launch-showcase__game');
+        const index = cardKpiCounts.get(card) || 0;
+        cardKpiCounts.set(card, index + 1);
+        const start = (card === firstCard ? .08 : .43) + index * .12;
+        const state = { progress: 0 };
+        const format = () => {
+          value.textContent = text.replace(/\d+(?:\.\d+)?/g, (number) => {
+            const decimals = number.split('.')[1]?.length || 0;
+            return (Number(number) * state.progress).toFixed(decimals);
+          });
+        };
+        format();
+        timeline.to(row, { autoAlpha: 1, y: 0, duration: .3, ease: 'power2.out', clearProps: 'transform' }, start);
+        timeline.to(state, { progress: 1, duration: 2, ease: 'power1.out', onUpdate: format, onComplete: () => { value.textContent = text; } }, start);
+      });
+    };
+    if (deferEntrance) pendingMetricEntrance = startEntrance;
+    else startEntrance();
+  }
+
+  function animateStackedMetrics(cards, counters) {
+    if (!window.gsap || reducedMotion || !cards.length) return;
+    const origin = cards[0].getBoundingClientRect();
+    const timeline = window.gsap.timeline();
+    cards.forEach((card, index) => {
+      window.gsap.set(card, { zIndex: cards.length - index });
+      if (index === 0) return;
+      const destination = card.getBoundingClientRect();
+      timeline.fromTo(card,
+        { x: origin.left - destination.left, y: origin.top - destination.top, opacity: 0 },
+        { x: 0, y: 0, opacity: 1, duration: .75, ease: 'power2.out', clearProps: 'transform' },
+        .06 + (index - 1) * .2
+      );
+    });
+    counters.forEach((counter) => {
+      const cardIndex = cards.indexOf(counter.element.closest('.metric-card'));
+      const start = cardIndex === 0 ? .08 : .43 + (cardIndex - 1) * .2;
+      const state = { progress: 0 };
+      const target = Number(counter.text.match(/[\d,]+(?:\.\d+)?/)[0].replaceAll(',', ''));
+      const format = () => {
+        counter.element.textContent = `${counter.prefix}${(target * state.progress).toFixed(counter.decimals)}${counter.suffix}`;
+      };
+      counter.element.setAttribute('aria-label', counter.text);
+      format();
+      timeline.to(state, { progress: 1, duration: 2, ease: 'power1.out', onUpdate: format, onComplete: () => { counter.element.textContent = counter.text; } }, start);
+    });
+  }
+
   function animateMetrics(counters, cards, deferCounters = false, revealStagger = .14) {
     if (!window.gsap || reducedMotion) return;
     const startEntrance = () => {
@@ -2724,7 +3060,7 @@
     const showClip = () => {
       if (!isGtaTransitioning) return;
       gtaTransitionCovered = true;
-      render(1, true);
+      render(1, true, true);
       if (gtaTransitionFailed || gtaIntroVideo.error) {
         finishGtaClipTransition();
         return;
@@ -3097,6 +3433,8 @@
       return true;
     }
     clearRevealTimer();
+    gameUxCleanup?.();
+    gameUxCleanup = null;
     setChapterDropdownOpen(false);
     gameStarted = false;
     backgroundMusicSuppressed = false;
@@ -3174,7 +3512,7 @@
   });
 
   document.addEventListener('keydown', (event) => {
-    if (event.target.closest?.('.game-demo[open], .camera-video-overlay[open]')) return;
+    if (event.target.closest?.('.game-demo[open], .camera-video-overlay[open], .game-ux-player[open]')) return;
     const editableTarget = event.target instanceof HTMLInputElement
       || event.target instanceof HTMLTextAreaElement
       || event.target?.isContentEditable;

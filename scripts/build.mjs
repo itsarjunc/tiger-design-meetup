@@ -110,8 +110,8 @@ const supplementalSources = [
 ];
 
 const sourceSlides = parseScript(script);
-if (sourceSlides.length !== 18) {
-  throw new Error(`Expected 16 numbered slides and two unnumbered moments; parsed ${sourceSlides.length}.`);
+if (sourceSlides.length !== 8) {
+  throw new Error(`Expected 7 numbered slides and one unnumbered moment; parsed ${sourceSlides.length}.`);
 }
 const sourceNotes = [...parseSources(script), ...supplementalSources];
 const slides = sourceSlides.map((sourceSlide) => {
