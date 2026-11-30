@@ -103,9 +103,9 @@ export const slideContent = {
       type: "camera-cards", alt: "Four interactive video cards introduce first-person, third-person, top-down, and side-view camera perspectives. Games can use different views.",
       cards: [
         { id: "first-person", title: "FIRST-PERSON", view: "VIEW · THROUGH THE CHARACTER’S EYES", description: "See the world through your character’s eyes.", clip: "Clip: a non-graphic FPS moment that clearly shows the camera turning and aiming.", video: "./assets/video/clips/cs2-champ.mp4", sourceName: "cs2-champ.mp4" },
-        { id: "third-person", title: "THIRD-PERSON", view: "VIEW · CHARACTER ON SCREEN", description: "See your character and the world around them.", clip: "Clip: a character moving through the world while the camera follows.", sourceSlot: "./media/camera-views/third-person-camera-follow.mp4", sourceName: "third-person-camera-follow.mp4" },
+        { id: "third-person", title: "THIRD-PERSON", view: "VIEW · CHARACTER ON SCREEN", description: "See your character and the world around them.", clip: "Clip: a character moving through the world while the camera follows.", video: "./assets/video/clips/ac-shadows-3rd person.mp4", gameName: "ASSASSIN’S CREED SHADOWS" },
         { id: "top-down", title: "TOP-DOWN", view: "VIEW · ABOVE THE ACTION", description: "Look down to see the action and plan your next move.", clip: "Clip: gameplay that clearly shows the player looking down on the action.", sourceSlot: "./media/camera-views/top-down-gameplay.mp4", sourceName: "top-down-gameplay.mp4" },
-        { id: "side-view", title: "SIDE VIEW", view: "VIEW · FROM THE SIDE", description: "Follow the action from a side-on view.", clip: "Clip: a platforming or fighting-game moment that makes the side view clear.", sourceSlot: "./media/camera-views/side-view-platformer.mp4", sourceName: "side-view-platformer.mp4" }
+        { id: "side-view", title: "SIDE VIEW", view: "VIEW · FROM THE SIDE", description: "Follow the action from a side-on view.", clip: "Clip: a platforming or fighting-game moment that makes the side view clear.", video: "./assets/video/clips/side-view.mp4", gameName: "PRINCE OF PERSIA: THE LOST CROWN" }
       ]
     }
   },
@@ -119,10 +119,10 @@ export const slideContent = {
       type: "camera-cards",
       alt: "Four examples of game categories based on what players do: shooter, racing, puzzle and strategy.",
       cards: [
-        { id: "shooter", title: "SHOOTER", description: "Aim and shoot to overcome opponents or targets.", image: "./assets/images/camera-views/first-person-generated.png", video: "./assets/video/clips/cs2-champ.mp4" },
-        { id: "racing", title: "RACING", description: "Drive, race and compete for the fastest time.", image: "./assets/images/covers/nfs.webp", previewImage: "./assets/images/covers/nfs.webp" },
+        { id: "shooter", title: "SHOOTER", description: "Aim and shoot to overcome opponents or targets.", image: "./assets/images/camera-views/first-person-generated.png", video: "./assets/video/clips/fps-game.mp4", gameName: "CALL OF DUTY: MODERN WARFARE 4" },
+        { id: "racing", title: "RACING", description: "Drive, race and compete for the fastest time.", image: "./assets/images/covers/nfs.webp", previewImage: "./assets/images/covers/nfs.webp", video: "./assets/video/clips/racing-game.mp4", gameName: "FORZA HORIZON 6" },
         { id: "puzzle", title: "PUZZLE", description: "Solve problems by finding patterns and connections.", image: "./assets/images/camera-views/puzzle-generated.png", previewImage: "./assets/images/camera-views/puzzle-generated.png" },
-        { id: "strategy", title: "STRATEGY", description: "Plan moves and manage resources to reach a goal.", image: "./assets/images/camera-views/strategy-generated.png", previewImage: "./assets/images/camera-views/strategy-generated.png" }
+        { id: "strategy", title: "STRATEGY", description: "Plan moves and manage resources to reach a goal.", image: "./assets/images/camera-views/strategy-generated.png", previewImage: "./assets/images/camera-views/strategy-generated.png", video: "./assets/video/clips/tempest-rising-strategy.mp4", gameName: "TEMPEST RISING" }
       ]
     }
   },

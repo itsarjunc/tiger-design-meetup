@@ -955,15 +955,26 @@
       return;
     }
     chapterEntries.forEach((chapter, index) => {
-      const chapterOption = makeElement('button', 'chapter-switcher__option');
-      chapterOption.type = 'button';
-      chapterOption.dataset.chapterIndex = String(index);
-      chapterOption.setAttribute('aria-current', 'false');
-      chapterOption.append(
-        makeElement('span', 'chapter-switcher__option-code', chapter.code),
-        makeElement('span', 'chapter-switcher__option-name', chapter.name)
+      const group = makeElement('section', 'chapter-switcher__group');
+      const heading = makeElement('div', 'chapter-switcher__group-heading');
+      heading.append(
+        makeElement('span', 'chapter-switcher__group-code', chapter.code),
+        makeElement('span', 'chapter-switcher__group-name', chapter.name)
       );
-      menu.append(chapterOption);
+      group.append(heading);
+      const endIndex = chapterEntries[index + 1]?.startIndex ?? slides.length;
+      for (let slideIndex = chapter.startIndex; slideIndex < endIndex; slideIndex += 1) {
+        const slide = slides[slideIndex];
+        const option = makeElement('button', 'chapter-switcher__option');
+        option.type = 'button';
+        option.dataset.slideIndex = String(slideIndex);
+        option.append(
+          makeElement('span', 'chapter-switcher__option-code', String(slideIndex + 1).padStart(2, '0')),
+          makeElement('span', 'chapter-switcher__option-name', slide.title || 'Untitled slide')
+        );
+        group.append(option);
+      }
+      menu.append(group);
     });
   }
 
@@ -975,8 +986,9 @@
     $('chapter-tag').textContent = `${chapter.code}:`;
     $('chapter-name').textContent = chapter.name;
     $('chapter-select').setAttribute('aria-label', `Choose a chapter. Current: ${chapter.code}, ${chapter.name}`);
-    $('chapter-menu').querySelectorAll('.chapter-switcher__option').forEach((option, index) => {
-      option.setAttribute('aria-current', String(index === chapterIndex));
+    $('chapter-menu').querySelectorAll('.chapter-switcher__option').forEach((option) => {
+      if (Number(option.dataset.slideIndex) === current) option.setAttribute('aria-current', 'page');
+      else option.removeAttribute('aria-current');
     });
   }
 
@@ -1086,6 +1098,10 @@
     $('slide-title').textContent = item.visual?.type === 'effort-cards'
       ? item.visual.heading || 'Effort Involved'
       : item.title || '';
+    slideNode.querySelector('.game-ux__lead')?.remove();
+    if (item.visual?.type === 'game-ux' && item.visual.backdrop && item.visual.examples?.[0]?.description) {
+      $('slide-title').after(makeElement('p', 'game-ux__lead', item.visual.examples[0].description));
+    }
     syncChapterSwitcher(item);
     const ordinal = String(current + 1).padStart(2, '0');
     $('slide-count').textContent = `${ordinal} / ${String(slides.length).padStart(2, '0')}`;
@@ -1465,7 +1481,7 @@
             video.setAttribute('aria-label', `${example.game} gameplay example`);
           }
           const copy = makeElement('div', 'game-ux__copy');
-          copy.append(makeElement('span', 'game-ux__game', example.game), makeElement('p', 'game-ux__description', example.description));
+          if (!visual.backdrop) copy.append(makeElement('span', 'game-ux__game', example.game), makeElement('p', 'game-ux__description', example.description));
           if (example.points?.length) {
             copy.append(makeElement('h3', 'game-ux__points-heading', 'WHAT TO NOTICE / HOW TO USE IT'));
             const points = makeElement('ul', 'game-ux__points');
@@ -1875,7 +1891,7 @@
     const cards = [...root.querySelectorAll('.camera-card')];
     const preview = root.querySelector('.camera-views__preview');
     const listeners = [];
-    const show = (index) => {
+    const show = (index, selected = false) => {
       const entry = entries[index];
       const previousVideo = preview.querySelector('video');
       previousVideo?.pause();
@@ -1898,11 +1914,12 @@
         video.setAttribute('aria-hidden', 'true');
         video.addEventListener('loadeddata', () => video.classList.add('is-ready'));
         preview.append(video);
-        if (!reducedMotion) video.play()?.catch(() => {});
+        if (selected || !reducedMotion) video.play()?.catch(() => {});
       }
+      if (entry.gameName) preview.append(makeElement('span', 'camera-views__game-name', entry.gameName));
     };
     cards.forEach((card, index) => {
-      const select = () => show(index);
+      const select = () => show(index, true);
       card.addEventListener('click', select);
       listeners.push(() => card.removeEventListener('click', select));
     });
@@ -3485,9 +3502,8 @@
   $('chapter-menu').addEventListener('click', (event) => {
     const option = event.target.closest?.('.chapter-switcher__option');
     if (!option) return;
-    const chapter = chapterEntries[Number(option.dataset.chapterIndex)];
-    if (!chapter) return;
-    const targetIndex = chapter.startIndex;
+    const targetIndex = Number(option.dataset.slideIndex);
+    if (!Number.isInteger(targetIndex) || targetIndex < 0 || targetIndex >= slides.length) return;
     const changed = current !== targetIndex;
     setChapterDropdownOpen(false, true);
     if (changed) render(targetIndex);

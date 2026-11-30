@@ -42,6 +42,7 @@ For a VPS deployment, serve the built `dist/` directory over HTTPS with correct 
 - Moment 01 contains the opening experience-setting narration.
 - The unnumbered **“How Does a Game Set the Mood?”** segment appears once as a standalone moment after Moment 06.
 - The progress indicator counts nine moments, including the unnumbered mood segment. The final two moments each show a gameplay example of a UX principle.
+- The first seven presentation screens are grouped under Chapter 01, Beyond the Game. Chapter 02, The Psychology of Play, starts at screen 08.
 - “Sources and fact-check notes · Not spoken” is excluded from the narration and audience moments. Its full references appear in the optional Sources panel; available credits also sit beside relevant factual moments. The Miami-Dade package now links to the County announcement and remains flagged for a final check of planned placement approvals before presenting.
 
 ## Local and optional media

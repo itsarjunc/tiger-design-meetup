@@ -7,3 +7,7 @@ assets/video/clips/tr-clip-onboarding.mp4 filter=lfs diff=lfs merge=lfs -text
 assets/video/clips/bf3-jet.mp4 filter=lfs diff=lfs merge=lfs -text
 assets/video/clips/fps-game.mp4 filter=lfs diff=lfs merge=lfs -text
 assets/video/clips/pragmata.mp4 filter=lfs diff=lfs merge=lfs -text
+assets/video/clips/ac-shadows-3rd[[:space:]]person.mp4 filter=lfs diff=lfs merge=lfs -text
+assets/video/clips/racing-game.mp4 filter=lfs diff=lfs merge=lfs -text
+assets/video/clips/side-view.mp4 filter=lfs diff=lfs merge=lfs -text
+assets/video/clips/tempest-rising-strategy.mp4 filter=lfs diff=lfs merge=lfs -text

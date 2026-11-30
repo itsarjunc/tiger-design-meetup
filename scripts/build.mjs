@@ -140,6 +140,13 @@ for (const slide of slides) {
 }
 slides.splice(cameraIndex + 1, 0, { id: 'game-objectives', number: '06', ...slideContent['game-objectives'], citations: [], creditLinks: [] });
 
+// The mood moment closes Chapter 01; Chapter 02 begins with slide 08.
+slides.forEach((slide, index) => {
+  const psychologyChapter = index >= 7;
+  slide.chapter = psychologyChapter ? 'THE PSYCHOLOGY OF PLAY' : 'BEYOND THE GAME';
+  slide.section = psychologyChapter ? 'CHAPTER 02 - THE PSYCHOLOGY OF PLAY' : 'CHAPTER 01 - BEYOND THE GAME';
+});
+
 await rm(output, { recursive: true, force: true });
 await mkdir(path.join(output, 'vendor'), { recursive: true });
 const skipFinderMetadata = (source) => path.basename(source) !== '.DS_Store';
