@@ -608,18 +608,37 @@
     fetch('./assets/brand/beyond-the-game-logo-white.svg', { cache: 'force-cache' }).catch(() => {});
   }
 
-  // Keep these media elements so their buffered data can be reused by the slide.
-  // Only the next major video requests more than metadata; the opening stays first in line.
-  function prepareUpcomingVideos() {
-    const clips = [
-      ['./assets/video/clips/gta6-gameplay.mp4', 'auto'],
-      ['./assets/video/clips/legends.mp4', 'metadata'],
-      ['./assets/video/clips/favorite-game.mp4', 'metadata'],
-      ['./assets/video/clips/gta6-promo.mp4', 'metadata'],
-      ['./assets/video/clips/cs2-champ.mp4', 'metadata']
-    ];
-    clips.forEach(([src, preload]) => {
-      if (preparedVideos.has(src)) return;
+  function slideVideoSources(slide) {
+    const visual = slide?.visual;
+    if (!visual) return [];
+    return [...new Set([
+      visual.video?.source,
+      ...(visual.cards || []).map((entry) => entry.video),
+      ...(visual.games || []).map((entry) => entry.clip),
+      ...(visual.examples || []).map((entry) => entry.video)
+    ].filter((src) => typeof src === 'string'))];
+  }
+
+  // Keep the media elements, not just their URLs, so their buffers can be reused.
+  function prepareUpcomingVideos(index = current) {
+    const currentClips = new Set(slideVideoSources(slides[index]));
+    const clips = [...new Set([...currentClips, ...slideVideoSources(slides[index + 1])])];
+    const wanted = new Set(clips);
+    for (const [src, video] of preparedVideos) {
+      if (wanted.has(src)) continue;
+      video.pause();
+      video.replaceChildren();
+      video.load();
+      preparedVideos.delete(src);
+    }
+    const activeSources = new Set([...slideNode.querySelectorAll('video')].map((video) => video.currentSrc || video.src || video.querySelector('source')?.src));
+    clips.forEach((src) => {
+      const preload = currentClips.has(src) ? 'auto' : 'metadata';
+      if (preparedVideos.has(src)) {
+        preparedVideos.get(src).preload = preload;
+        return;
+      }
+      if (activeSources.has(new URL(src, document.baseURI).href)) return;
       const video = document.createElement('video');
       video.preload = preload;
       video.muted = true;
@@ -942,7 +961,7 @@
       }
     }
     // Start other media after the opening request has had a head start.
-    window.setTimeout(() => { if (run === loadingRun && isLoading) prepareUpcomingVideos(); }, 1000);
+    window.setTimeout(() => { if (run === loadingRun && isLoading) prepareUpcomingVideos(current); }, 1000);
     loadingFinishTimer = window.setTimeout(() => { minimumElapsed = true; beginOpening(); }, 3000);
     openingVideoFallbackTimer = window.setTimeout(() => { openingReady = true; beginOpening(); }, 12000);
   }
@@ -1138,6 +1157,7 @@
     openingCues.hidden = promptCues.length === 0;
     openingCues.classList.toggle('opening-cues--pending', item.number === '01' && isLoading);
     drawVisual(item.visual || {}, deferMetricCounters);
+    if (!isLoading) prepareUpcomingVideos(current);
     if (item.number === '01' && !isLoading) animateBodyCards([...openingCues.children]);
     if (item.number !== '01' && window.gsap && !reducedMotion && !body.hidden && getComputedStyle(body).display !== 'none') {
       window.gsap.fromTo([...body.children], { opacity: 0, y: 12 }, {
@@ -1244,7 +1264,7 @@
         video.tabIndex = -1;
         video.setAttribute('aria-hidden', 'true');
         const source = makeElement('source');
-        source.src = './assets/video/clips/super-mario-bros-intro.mp4';
+        source.src = './assets/video/optimized/super-mario-bros-intro.mp4';
         source.type = 'video/mp4';
         video.append(source);
         observeGameplayVideo(video);
@@ -1473,8 +1493,9 @@
           const section = makeElement('section', 'game-ux__example');
           let video;
           if (!visual.backdrop) {
-            video = makeElement('video', 'game-ux__video');
-            video.src = example.video;
+            video = takePreparedVideo(example.video, 'game-ux__video');
+            video.muted = false;
+            video.defaultMuted = false;
             video.controls = true;
             video.preload = 'metadata';
             video.playsInline = true;
@@ -1653,8 +1674,7 @@
   function bindGameUxBackdrop(root, example) {
     const backdrop = makeElement('div', 'game-ux-backdrop');
     backdrop.setAttribute('aria-hidden', 'true');
-    const backgroundVideo = makeElement('video', 'game-ux-backdrop__video');
-    backgroundVideo.src = example.video;
+    const backgroundVideo = takePreparedVideo(example.video, 'game-ux-backdrop__video');
     backgroundVideo.preload = 'auto';
     backgroundVideo.muted = true;
     backgroundVideo.loop = true;
@@ -1891,11 +1911,17 @@
     const cards = [...root.querySelectorAll('.camera-card')];
     const preview = root.querySelector('.camera-views__preview');
     const listeners = [];
+    let activeEntry = null;
     const show = (index, selected = false) => {
       const entry = entries[index];
       const previousVideo = preview.querySelector('video');
-      previousVideo?.pause();
+      if (previousVideo) {
+        previousVideo.pause();
+        try { previousVideo.currentTime = 0; } catch { /* Metadata may still be loading. */ }
+        if (activeEntry?.video && !previousVideo.error) preparedVideos.set(activeEntry.video, previousVideo);
+      }
       preview.replaceChildren(makeCameraPoster(entry, index));
+      activeEntry = entry;
       if (entry.previewImage) {
         const image = makeElement('img', 'camera-views__still');
         image.src = entry.previewImage;
@@ -1905,14 +1931,14 @@
       preview.setAttribute('aria-label', `${entry.title} example`);
       cards.forEach((card, cardIndex) => card.setAttribute('aria-pressed', String(cardIndex === index)));
       if (entry.video) {
-        const video = makeElement('video', 'camera-views__video');
-        video.src = entry.video;
+        const video = takePreparedVideo(entry.video, 'camera-views__video');
         video.muted = true;
         video.defaultMuted = true;
         video.loop = true;
         video.playsInline = true;
         video.setAttribute('aria-hidden', 'true');
-        video.addEventListener('loadeddata', () => video.classList.add('is-ready'));
+        video.addEventListener('loadeddata', () => video.classList.add('is-ready'), { once: true });
+        if (video.readyState >= 2) video.classList.add('is-ready');
         preview.append(video);
         if (selected || !reducedMotion) video.play()?.catch(() => {});
       }
@@ -2232,9 +2258,10 @@
       };
       skip.addEventListener('click', showQuestion);
       if (game.clip) {
-        const video = makeElement('video', 'mood-player__video');
+        const video = takePreparedVideo(game.clip, 'mood-player__video');
         localVideo = video;
-        video.src = game.clip;
+        video.muted = false;
+        video.defaultMuted = false;
         video.playsInline = true;
         video.controls = false;
         video.volume = 1;
@@ -2251,7 +2278,7 @@
         playButton.disabled = false;
         muteButton.disabled = false;
         video.preload = 'auto';
-        video.load();
+        if (video.readyState >= 1) updateProgress();
       } else {
         const iframe = makeElement('iframe', 'mood-player__video');
         iframe.title = game.videoTitle;
@@ -3190,14 +3217,14 @@
 
   const showcaseClips = [
     {
-      source: './assets/video/clips/legends.mp4',
+      source: './assets/video/optimized/legends.mp4',
       eyebrow: 'WORLDS 2025 · OPENING CEREMONY',
       title: 'LEAGUE OF LEGENDS',
       subtitle: 'WORLDS 2025 · CHRISSY COSTANZA · LEGENDS NEVER DIE · WARRIORS · PHOENIX',
       announcement: 'Chrissy Costanza performs Legends Never Die, Warriors, and Phoenix at the Worlds 2025 opening ceremony.'
     },
     {
-      source: './assets/video/clips/cs2-champ.mp4',
+      source: './assets/video/optimized/cs2-champ.mp4',
       eyebrow: 'IEM KATOWICE 2025 · GRAND FINAL',
       title: 'COUNTER-STRIKE 2',
       subtitle: 'VITALITY VS SPIRIT · MATCH HIGHLIGHTS',
@@ -3293,7 +3320,7 @@
       gtaTransitionCaption.style.opacity = '';
       gtaTransitionCaption.style.transform = '';
       gtaIntroVideo.pause();
-      gtaIntroSource.src = './assets/video/clips/gta6-intro.mp4';
+      gtaIntroSource.src = './assets/video/optimized/gta6-intro.mp4';
       gtaIntroVideo.load();
       gtaIntroVideo.style.opacity = '';
       gtaIntroVideo.volume = 1;

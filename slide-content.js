@@ -41,7 +41,7 @@ export const slideContent = {
         }
       ],
       video: {
-        source: "./assets/video/clips/gta6-gameplay.mp4"
+        source: "./assets/video/optimized/gta6-gameplay.mp4"
       },
     }
   },
@@ -68,25 +68,25 @@ export const slideContent = {
         {
           title: "PLAN IT",
           description: "Turn the idea into rules, story, and a rough playable prototype.",
-          video: "./assets/video/clips/legends.mp4",
+          video: "./assets/video/optimized/legends.mp4",
           poster: "./assets/images/backgrounds/esports-bg.jpeg"
         },
         {
           title: "PERFORM IT",
           description: "When actors are used, record their voices and movement for the game.",
-          video: "./assets/video/clips/favorite-game.mp4",
+          video: "./assets/video/optimized/favorite-game.mp4",
           poster: "./assets/images/covers/gta5-cover.jpg"
         },
         {
           title: "BUILD IT",
           description: "Artists and programmers turn art, code, and performances into a playable world.",
-          video: "./assets/video/clips/gta6-promo.mp4",
+          video: "./assets/video/optimized/gta6-promo.mp4",
           poster: "./assets/images/covers/gta6-cover.jpg"
         },
         {
           title: "TEST IT",
           description: "Testers replay the game, find problems, and help the team polish it.",
-          video: "./assets/video/clips/cs2-champ.mp4",
+          video: "./assets/video/optimized/cs2-champ.mp4",
           poster: "./assets/images/covers/nfs.webp"
         }
       ]
@@ -102,10 +102,10 @@ export const slideContent = {
     visual: {
       type: "camera-cards", alt: "Four interactive video cards introduce first-person, third-person, top-down, and side-view camera perspectives. Games can use different views.",
       cards: [
-        { id: "first-person", title: "FIRST-PERSON", view: "VIEW · THROUGH THE CHARACTER’S EYES", description: "See the world through your character’s eyes.", clip: "Clip: a non-graphic FPS moment that clearly shows the camera turning and aiming.", video: "./assets/video/clips/cs2-champ.mp4", sourceName: "cs2-champ.mp4" },
-        { id: "third-person", title: "THIRD-PERSON", view: "VIEW · CHARACTER ON SCREEN", description: "See your character and the world around them.", clip: "Clip: a character moving through the world while the camera follows.", video: "./assets/video/clips/ac-shadows-3rd person.mp4", gameName: "ASSASSIN’S CREED SHADOWS" },
+        { id: "first-person", title: "FIRST-PERSON", view: "VIEW · THROUGH THE CHARACTER’S EYES", description: "See the world through your character’s eyes.", clip: "Clip: a non-graphic FPS moment that clearly shows the camera turning and aiming.", video: "./assets/video/optimized/cs2-champ.mp4", sourceName: "cs2-champ.mp4" },
+        { id: "third-person", title: "THIRD-PERSON", view: "VIEW · CHARACTER ON SCREEN", description: "See your character and the world around them.", clip: "Clip: a character moving through the world while the camera follows.", video: "./assets/video/optimized/ac-shadows-3rd person.mp4", gameName: "ASSASSIN’S CREED SHADOWS" },
         { id: "top-down", title: "TOP-DOWN", view: "VIEW · ABOVE THE ACTION", description: "Look down to see the action and plan your next move.", clip: "Clip: gameplay that clearly shows the player looking down on the action.", sourceSlot: "./media/camera-views/top-down-gameplay.mp4", sourceName: "top-down-gameplay.mp4" },
-        { id: "side-view", title: "SIDE VIEW", view: "VIEW · FROM THE SIDE", description: "Follow the action from a side-on view.", clip: "Clip: a platforming or fighting-game moment that makes the side view clear.", video: "./assets/video/clips/side-view.mp4", gameName: "PRINCE OF PERSIA: THE LOST CROWN" }
+        { id: "side-view", title: "SIDE VIEW", view: "VIEW · FROM THE SIDE", description: "Follow the action from a side-on view.", clip: "Clip: a platforming or fighting-game moment that makes the side view clear.", video: "./assets/video/optimized/side-view.mp4", gameName: "PRINCE OF PERSIA: THE LOST CROWN" }
       ]
     }
   },
@@ -119,10 +119,10 @@ export const slideContent = {
       type: "camera-cards",
       alt: "Four examples of game categories based on what players do: shooter, racing, puzzle and strategy.",
       cards: [
-        { id: "shooter", title: "SHOOTER", description: "Aim and shoot to overcome opponents or targets.", image: "./assets/images/camera-views/first-person-generated.png", video: "./assets/video/clips/fps-game.mp4", gameName: "CALL OF DUTY: MODERN WARFARE 4" },
-        { id: "racing", title: "RACING", description: "Drive, race and compete for the fastest time.", image: "./assets/images/covers/nfs.webp", previewImage: "./assets/images/covers/nfs.webp", video: "./assets/video/clips/racing-game.mp4", gameName: "FORZA HORIZON 6" },
+        { id: "shooter", title: "SHOOTER", description: "Aim and shoot to overcome opponents or targets.", image: "./assets/images/camera-views/first-person-generated.png", video: "./assets/video/optimized/fps-game.mp4", gameName: "CALL OF DUTY: MODERN WARFARE 4" },
+        { id: "racing", title: "RACING", description: "Drive, race and compete for the fastest time.", image: "./assets/images/covers/nfs.webp", previewImage: "./assets/images/covers/nfs.webp", video: "./assets/video/optimized/racing-game.mp4", gameName: "FORZA HORIZON 6" },
         { id: "puzzle", title: "PUZZLE", description: "Solve problems by finding patterns and connections.", image: "./assets/images/camera-views/puzzle-generated.png", previewImage: "./assets/images/camera-views/puzzle-generated.png" },
-        { id: "strategy", title: "STRATEGY", description: "Plan moves and manage resources to reach a goal.", image: "./assets/images/camera-views/strategy-generated.png", previewImage: "./assets/images/camera-views/strategy-generated.png", video: "./assets/video/clips/tempest-rising-strategy.mp4", gameName: "TEMPEST RISING" }
+        { id: "strategy", title: "STRATEGY", description: "Plan moves and manage resources to reach a goal.", image: "./assets/images/camera-views/strategy-generated.png", previewImage: "./assets/images/camera-views/strategy-generated.png", video: "./assets/video/optimized/tempest-rising-strategy.mp4", gameName: "TEMPEST RISING" }
       ]
     }
   },
@@ -135,22 +135,22 @@ export const slideContent = {
         {
           title: "SACKBOY: A BIG ADVENTURE",
           snapshot: "./assets/images/covers/sackboy-cover.jpg",
-          clip: "./assets/video/clips/Uptown Funk - Sackboy： A Big Adventure (Perfectly Synced).mp4"
+          clip: "./assets/video/optimized/Uptown Funk - Sackboy： A Big Adventure (Perfectly Synced).mp4"
         },
         {
           title: "DEAD SPACE REMAKE",
           snapshot: "./assets/images/covers/dead-space-cover.jpg",
-          clip: "./assets/video/clips/dead-space-env.mp4"
+          clip: "./assets/video/optimized/dead-space-env.mp4"
         },
         {
           title: "PRAGMATA",
           snapshot: "./assets/images/covers/pragmata-cover.jpg",
-          clip: "./assets/video/clips/pragmata.mp4"
+          clip: "./assets/video/optimized/pragmata.mp4"
         },
         {
           title: "BATTLEFIELD 3",
           snapshot: "./assets/images/covers/bf-3-cover.jpg",
-          clip: "./assets/video/clips/bf3-jet.mp4"
+          clip: "./assets/video/optimized/bf3-jet.mp4"
         }
       ]
     }
@@ -161,7 +161,7 @@ export const slideContent = {
     visual: {
       type: "game-ux", backdrop: true, alt: "Spider-Man 2 gameplay demonstrates contextual onboarding through control prompts.",
       examples: [
-        { game: "MARVEL’S SPIDER-MAN 2", description: "Teach a control at the moment the player needs it, inside the mission.", points: ["Notice the button prompt appearing beside the action.", "Introduce one action at a time, then give the player a chance to try it.", "Remove the hint once the player understands the control."], video: "./assets/video/clips/spider-man-2-controls-tutorials.mp4" }
+        { game: "MARVEL’S SPIDER-MAN 2", description: "Teach a control at the moment the player needs it, inside the mission.", points: ["Notice the button prompt appearing beside the action.", "Introduce one action at a time, then give the player a chance to try it.", "Remove the hint once the player understands the control."], video: "./assets/video/optimized/spider-man-2-controls-tutorials.mp4" }
       ]
     }
   },
@@ -172,7 +172,7 @@ export const slideContent = {
     visual: {
       type: "game-ux", alt: "A Dead Space 2 encounter introduces an explosive enemy through a scripted scene.",
       examples: [
-        { game: "DEAD SPACE 2", description: "A scripted encounter introduces an enemy’s danger through what the player sees and hears.", points: ["Notice the enemy’s appearance, sound and explosive behavior.", "Show the threat clearly before asking the player to respond to it later.", "Let the scene teach the danger through observation, with minimal text."], video: "./assets/video/library/dead-space-2-exploding-baby.mp4" }
+        { game: "DEAD SPACE 2", description: "A scripted encounter introduces an enemy’s danger through what the player sees and hears.", points: ["Notice the enemy’s appearance, sound and explosive behavior.", "Show the threat clearly before asking the player to respond to it later.", "Let the scene teach the danger through observation, with minimal text."], video: "./assets/video/optimized/dead-space-2-exploding-baby.mp4" }
       ]
     }
   },

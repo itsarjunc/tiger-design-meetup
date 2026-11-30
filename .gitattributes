@@ -11,3 +11,4 @@ assets/video/clips/ac-shadows-3rd[[:space:]]person.mp4 filter=lfs diff=lfs merge
 assets/video/clips/racing-game.mp4 filter=lfs diff=lfs merge=lfs -text
 assets/video/clips/side-view.mp4 filter=lfs diff=lfs merge=lfs -text
 assets/video/clips/tempest-rising-strategy.mp4 filter=lfs diff=lfs merge=lfs -text
+assets/video/optimized/*.mp4 filter=lfs diff=lfs merge=lfs -text
