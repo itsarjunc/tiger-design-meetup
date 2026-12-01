@@ -102,9 +102,9 @@ export const slideContent = {
     visual: {
       type: "camera-cards", alt: "Four interactive video cards introduce first-person, third-person, top-down, and side-view camera perspectives. Games can use different views.",
       cards: [
-        { id: "first-person", title: "FIRST-PERSON", view: "VIEW · THROUGH THE CHARACTER’S EYES", description: "See the world through your character’s eyes.", clip: "Clip: a non-graphic FPS moment that clearly shows the camera turning and aiming.", video: "./assets/video/optimized/cs2-champ.mp4", sourceName: "cs2-champ.mp4" },
+        { id: "first-person", title: "FIRST-PERSON", view: "VIEW · THROUGH THE CHARACTER’S EYES", description: "See the world through your character’s eyes.", clip: "Clip: a non-graphic FPS moment that clearly shows the camera turning and aiming.", video: "./assets/video/optimized/fp-game.mp4", gameName: "VALORANT" },
         { id: "third-person", title: "THIRD-PERSON", view: "VIEW · CHARACTER ON SCREEN", description: "See your character and the world around them.", clip: "Clip: a character moving through the world while the camera follows.", video: "./assets/video/optimized/ac-shadows-3rd person.mp4", gameName: "ASSASSIN’S CREED SHADOWS" },
-        { id: "top-down", title: "TOP-DOWN", view: "VIEW · ABOVE THE ACTION", description: "Look down to see the action and plan your next move.", clip: "Clip: gameplay that clearly shows the player looking down on the action.", sourceSlot: "./media/camera-views/top-down-gameplay.mp4", sourceName: "top-down-gameplay.mp4" },
+        { id: "top-down", title: "TOP-DOWN", view: "VIEW · ABOVE THE ACTION", description: "Look down to see the action and plan your next move.", clip: "Clip: gameplay that clearly shows the player looking down on the action.", video: "./assets/video/optimized/top-down.mp4", gameName: "ERIKSHOLM: THE STOLEN DREAM" },
         { id: "side-view", title: "SIDE VIEW", view: "VIEW · FROM THE SIDE", description: "Follow the action from a side-on view.", clip: "Clip: a platforming or fighting-game moment that makes the side view clear.", video: "./assets/video/optimized/side-view.mp4", gameName: "PRINCE OF PERSIA: THE LOST CROWN" }
       ]
     }
@@ -113,16 +113,16 @@ export const slideContent = {
     title: "What Do You Do in the Game?",
     section: "CHAPTER 03 · THE TYPES",
     chapter: "The Types",
-    notes: "Games can also be grouped by what players do. Shooters focus on aiming and shooting; racing games on speed and competition; puzzle games on solving problems; and strategy games on planning and making decisions. These categories can overlap, and a game can combine several activities.",
+    notes: "Games can also be grouped by what players do. Shooters focus on aiming and shooting; racing games on speed and competition; sports games on playing and competing in sports; and strategy games on planning and making decisions. These categories can overlap, and a game can combine several activities.",
     body: [],
     visual: {
       type: "camera-cards",
-      alt: "Four examples of game categories based on what players do: shooter, racing, puzzle and strategy.",
+      alt: "Four examples of game categories based on what players do: shooter, racing, sports and strategy.",
       cards: [
         { id: "shooter", title: "SHOOTER", description: "Aim and shoot to overcome opponents or targets.", image: "./assets/images/camera-views/first-person-generated.png", video: "./assets/video/optimized/fps-game.mp4", gameName: "CALL OF DUTY: MODERN WARFARE 4" },
         { id: "racing", title: "RACING", description: "Drive, race and compete for the fastest time.", image: "./assets/images/covers/nfs.webp", previewImage: "./assets/images/covers/nfs.webp", video: "./assets/video/optimized/racing-game.mp4", gameName: "FORZA HORIZON 6" },
-        { id: "puzzle", title: "PUZZLE", description: "Solve problems by finding patterns and connections.", image: "./assets/images/camera-views/puzzle-generated.png", previewImage: "./assets/images/camera-views/puzzle-generated.png" },
-        { id: "strategy", title: "STRATEGY", description: "Plan moves and manage resources to reach a goal.", image: "./assets/images/camera-views/strategy-generated.png", previewImage: "./assets/images/camera-views/strategy-generated.png", video: "./assets/video/optimized/tempest-rising-strategy.mp4", gameName: "TEMPEST RISING" }
+        { id: "sports", title: "SPORTS", description: "Play a sport and compete to win.", image: "./assets/images/camera-views/sports-generated.png", previewImage: "./assets/images/camera-views/sports-generated.png", video: "./assets/video/optimized/sports.mp4", gameName: "EA SPORTS FC" },
+        { id: "strategy", title: "STRATEGY", description: "Plan moves and manage resources to reach a goal.", image: "./assets/images/camera-views/strategy-generated.png", previewImage: "./assets/images/camera-views/strategy-generated.png", video: "./assets/video/optimized/tempest-rising-strategy-v2.mp4", gameName: "TEMPEST RISING" }
       ]
     }
   },
@@ -161,18 +161,18 @@ export const slideContent = {
     visual: {
       type: "game-ux", backdrop: true, alt: "Spider-Man 2 gameplay demonstrates contextual onboarding through control prompts.",
       examples: [
-        { game: "MARVEL’S SPIDER-MAN 2", description: "Teach a control at the moment the player needs it, inside the mission.", points: ["Notice the button prompt appearing beside the action.", "Introduce one action at a time, then give the player a chance to try it.", "Remove the hint once the player understands the control."], video: "./assets/video/optimized/spider-man-2-controls-tutorials.mp4" }
+        { game: "MARVEL’S SPIDER-MAN 2", description: "Teach a control at the moment the player needs it, inside the mission.", points: ["Notice the button prompt appearing beside the action.", "Introduce one action at a time, then give the player a chance to try it.", "Remove the hint once the player understands the control."], poster: "./assets/images/backgrounds/spider-man-example-gameplay.jpg", video: "./assets/video/optimized/spider-man-2-controls-tutorials.mp4" }
       ]
     }
   },
   "08": {
     section: "CHAPTER 05 · GAME UX",
     body: [],
-    contentNotice: "CONTENT NOTE: HORROR AND EXPLOSIVE VIOLENCE",
+    contentNotice: "CONTENT WARNING: GORE AND JUMP SCARE",
     visual: {
-      type: "game-ux", alt: "A Dead Space 2 encounter introduces an explosive enemy through a scripted scene.",
+      type: "game-ux", backdrop: true, alt: "A Dead Space 2 encounter introduces an explosive enemy through a scripted scene.",
       examples: [
-        { game: "DEAD SPACE 2", description: "A scripted encounter introduces an enemy’s danger through what the player sees and hears.", points: ["Notice the enemy’s appearance, sound and explosive behavior.", "Show the threat clearly before asking the player to respond to it later.", "Let the scene teach the danger through observation, with minimal text."], video: "./assets/video/optimized/dead-space-2-exploding-baby.mp4" }
+        { game: "DEAD SPACE 2", description: "A scripted encounter introduces an enemy’s danger through what the player sees and hears.", points: ["Notice the enemy’s appearance, sound and explosive behavior.", "Show the threat clearly before asking the player to respond to it later.", "Let the scene teach the danger through observation, with minimal text."], poster: "./assets/images/backgrounds/dead-space-example-gameplay-generated-v2.png", video: "./assets/video/optimized/dead-space-2-exploding-baby.mp4" }
       ]
     }
   },

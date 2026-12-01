@@ -1,0 +1,51 @@
+[Version]
+signature="$CHICAGO$"
+
+[DefaultInstall]
+CopyFiles = Scheme.Cur
+AddReg = Scheme.Reg
+
+[DestinationDirs]
+Scheme.Cur = 10,"Cursors\253534"
+
+[Scheme.Cur]
+GTA 6 Night Drive_32-48-64.ani
+gta-6-night-drive-help_32-48-64.ani
+GTA 6 Night Drive - Working_32-48-64.ani
+gta-6-night-drive-busy-scenes_32-48-64.ani
+GTA 6 Night Drive - Precision_32-48-64.ani
+gta-6-night-drive-text_32-48-64.ani
+gta-6-night-drive-handwriting_32-48-64.ani
+gta-6-night-drive-unavailable_32-48-64.ani
+gta-6-night-drive-vertical-resize_32-48-64.ani
+gta-6-night-drive-horizontal-resize_32-48-64.ani
+gta-6-night-drive-diagonal-resize-1_32-48-64.ani
+gta-6-night-drive-diagonal-resize-2_32-48-64.ani
+gta-6-night-drive-move_32-48-64.ani
+gta-6-night-drive-alternate_32-48-64.ani
+GTA 6 Night Drive - Link_32-48-64.ani
+gta-6-night-drive-location_32-48-64.ani
+gta-6-night-drive-person_32-48-64.ani
+
+[Scheme.Reg]
+HKCU,"Control Panel\Cursors","Arrow",,"%10%\Cursors\253534\GTA 6 Night Drive_32-48-64.ani"
+HKCU,"Control Panel\Cursors","Help",,"%10%\Cursors\253534\gta-6-night-drive-help_32-48-64.ani"
+HKCU,"Control Panel\Cursors","AppStarting",,"%10%\Cursors\253534\GTA 6 Night Drive - Working_32-48-64.ani"
+HKCU,"Control Panel\Cursors","Wait",,"%10%\Cursors\253534\gta-6-night-drive-busy-scenes_32-48-64.ani"
+HKCU,"Control Panel\Cursors","Crosshair",,"%10%\Cursors\253534\GTA 6 Night Drive - Precision_32-48-64.ani"
+HKCU,"Control Panel\Cursors","IBeam",,"%10%\Cursors\253534\gta-6-night-drive-text_32-48-64.ani"
+HKCU,"Control Panel\Cursors","NWPen",,"%10%\Cursors\253534\gta-6-night-drive-handwriting_32-48-64.ani"
+HKCU,"Control Panel\Cursors","No",,"%10%\Cursors\253534\gta-6-night-drive-unavailable_32-48-64.ani"
+HKCU,"Control Panel\Cursors","SizeNS",,"%10%\Cursors\253534\gta-6-night-drive-vertical-resize_32-48-64.ani"
+HKCU,"Control Panel\Cursors","SizeWE",,"%10%\Cursors\253534\gta-6-night-drive-horizontal-resize_32-48-64.ani"
+HKCU,"Control Panel\Cursors","SizeNWSE",,"%10%\Cursors\253534\gta-6-night-drive-diagonal-resize-1_32-48-64.ani"
+HKCU,"Control Panel\Cursors","SizeNESW",,"%10%\Cursors\253534\gta-6-night-drive-diagonal-resize-2_32-48-64.ani"
+HKCU,"Control Panel\Cursors","SizeAll",,"%10%\Cursors\253534\gta-6-night-drive-move_32-48-64.ani"
+HKCU,"Control Panel\Cursors","UpArrow",,"%10%\Cursors\253534\gta-6-night-drive-alternate_32-48-64.ani"
+HKCU,"Control Panel\Cursors","Hand",,"%10%\Cursors\253534\GTA 6 Night Drive - Link_32-48-64.ani"
+HKCU,"Control Panel\Cursors","Pin",,"%10%\Cursors\253534\gta-6-night-drive-location_32-48-64.ani"
+HKCU,"Control Panel\Cursors","Person",,"%10%\Cursors\253534\gta-6-night-drive-person_32-48-64.ani"
+; The scheme: its name becomes the current scheme (the key's default value,
+; an empty value name), and it lists its cursors in the Pointers tab's order
+HKCU,"Control Panel\Cursors",,,"Grand Theft Auto VI - Night Drive Cursor Set 253534"
+HKCU,"Control Panel\Cursors\Schemes","Grand Theft Auto VI - Night Drive Cursor Set 253534",,"%10%\Cursors\253534\GTA 6 Night Drive_32-48-64.ani,%10%\Cursors\253534\gta-6-night-drive-help_32-48-64.ani,%10%\Cursors\253534\GTA 6 Night Drive - Working_32-48-64.ani,%10%\Cursors\253534\gta-6-night-drive-busy-scenes_32-48-64.ani,%10%\Cursors\253534\GTA 6 Night Drive - Precision_32-48-64.ani,%10%\Cursors\253534\gta-6-night-drive-text_32-48-64.ani,%10%\Cursors\253534\gta-6-night-drive-handwriting_32-48-64.ani,%10%\Cursors\253534\gta-6-night-drive-unavailable_32-48-64.ani,%10%\Cursors\253534\gta-6-night-drive-vertical-resize_32-48-64.ani,%10%\Cursors\253534\gta-6-night-drive-horizontal-resize_32-48-64.ani,%10%\Cursors\253534\gta-6-night-drive-diagonal-resize-1_32-48-64.ani,%10%\Cursors\253534\gta-6-night-drive-diagonal-resize-2_32-48-64.ani,%10%\Cursors\253534\gta-6-night-drive-move_32-48-64.ani,%10%\Cursors\253534\gta-6-night-drive-alternate_32-48-64.ani,%10%\Cursors\253534\GTA 6 Night Drive - Link_32-48-64.ani,%10%\Cursors\253534\gta-6-night-drive-location_32-48-64.ani,%10%\Cursors\253534\gta-6-night-drive-person_32-48-64.ani"

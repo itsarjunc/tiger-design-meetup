@@ -83,6 +83,14 @@ function parseSources(markdown) {
 
 const supplementalSources = [
   {
+    title: 'Cursors-4U · GTA VI Night Drive cursor set',
+    summary: 'Cursor artwork by Cursors-4U, licensed under CC BY 4.0. Adapted by resizing and extracting frames for browser-compatible cursors.',
+    links: [
+      { label: 'Cursors-4U', url: 'https://www.cursors-4u.com/' },
+      { label: 'CC BY 4.0 license', url: 'https://creativecommons.org/licenses/by/4.0/' }
+    ]
+  },
+  {
     title: 'Newzoo · 2026 market forecast',
     summary: 'Newzoo’s 2026 global market forecast and player estimate.',
     links: [{ label: 'Newzoo key numbers', url: 'https://new.newzoo.com/key-numbers' }]

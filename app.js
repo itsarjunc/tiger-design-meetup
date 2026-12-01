@@ -33,8 +33,8 @@
   const welcomeAudio = $('welcome-audio');
   const gtaTransition = $('gta-transition');
   const gtaTransitionBackdrop = $('gta-transition-backdrop');
-  const gtaIntroVideo = $('gta-intro-video');
-  const gtaIntroSource = $('gta-intro-source');
+  let gtaIntroVideo = $('gta-intro-video');
+  let gtaIntroSource = $('gta-intro-source');
   const gtaTransitionCaption = $('gta-transition-caption');
   const gtaTransitionEyebrow = $('gta-transition-eyebrow');
   const gtaTransitionTitle = $('gta-transition-title');
@@ -47,6 +47,8 @@
   const uiSoundBuffers = {};
   const activeUiSources = {};
   const loadingScreen = $('loading-screen');
+  const chapterIntro = $('chapter-intro');
+  const chapterIntroTitle = $('chapter-intro-title');
   const loadingSpinner = $('loading-spinner');
   const loadingTipText = $('loading-tip-text');
   const disclaimerFlow = $('disclaimer-flow');
@@ -79,6 +81,10 @@
   let audioContext;
   let buttonClickSoundHandled = false;
   let reducedMotion = prefersReducedMotion;
+  let cursorFrameTimer;
+  let cursorFramesReady = false;
+  let cursorFrame = 0;
+  const cursorFrames = Array.from({ length: 60 }, (_, index) => `./assets/cursor/pursuit/frame-${String(index).padStart(2, '0')}.png`);
   let introActive = true;
   let gameStarted = false;
   let isLoading = false;
@@ -97,6 +103,8 @@
   let loadingTipIndex = 0;
   let loadingTipTimer;
   let loadingFinishTimer;
+  let chapterIntroTimer;
+  let chapterIntroTypingTimer;
   let loadingTimeline;
   let loadingTipPair = [];
   let openingTransitionNode;
@@ -123,7 +131,7 @@
     },
     {
       title: 'AUDIO RECOMMENDED',
-      message: 'FOR A BETTER EXPERIENCE,\nUSE HEADPHONES OR EARPHONES.',
+      message: 'FOR THE BEST EXPERIENCE, WE RECOMMEND USING HEADPHONES OR EARPHONES WHILE YOU WATCH.',
       icon: 'headphones'
     }
   ];
@@ -209,6 +217,16 @@
   let launchChoiceResetTimer;
 
   if (prefersReducedMotion) document.documentElement.classList.add('reduce-motion');
+  Promise.all(cursorFrames.map((src) => new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => resolve(true);
+    image.onerror = () => resolve(false);
+    image.src = src;
+  }))).then((loaded) => {
+    cursorFramesReady = loaded.every(Boolean);
+    syncCursorAnimation();
+  });
+  document.addEventListener('visibilitychange', syncCursorAnimation);
   syncPreferenceControls();
   syncLaunchChoice();
   animateLaunchChoice($('new-game'), true);
@@ -452,9 +470,24 @@
     }
   }
 
+  function syncCursorAnimation() {
+    clearInterval(cursorFrameTimer);
+    cursorFrameTimer = undefined;
+    if (!cursorFramesReady || reducedMotion || document.hidden) {
+      document.documentElement.style.removeProperty('--cursor-art');
+      cursorFrame = 0;
+      return;
+    }
+    cursorFrameTimer = setInterval(() => {
+      cursorFrame = (cursorFrame + 1) % cursorFrames.length;
+      document.documentElement.style.setProperty('--cursor-art', `url("${cursorFrames[cursorFrame]}")`);
+    }, 100);
+  }
+
   function setReducedMotion(value) {
     reducedMotion = Boolean(value);
     document.documentElement.classList.toggle('reduce-motion', reducedMotion);
+    syncCursorAnimation();
     if (reducedMotion) introVideo.pause();
     else startIntroMedia();
     const openingVideo = slideNode.querySelector('.opening-video');
@@ -666,6 +699,37 @@
     return video;
   }
 
+  // Keep the loading state visible briefly even when a clip is already cached.
+  function showClipLoader(container, video, onReady = () => {}) {
+    const loader = makeElement('span', 'clip-loader');
+    loader.setAttribute('role', 'status');
+    loader.setAttribute('aria-label', 'Loading video');
+    loader.append(makeElement('span', 'clip-loader__spinner'));
+    container.append(loader);
+    const controller = new AbortController();
+    let delayElapsed = false;
+    let finished = false;
+    const finish = () => {
+      if (finished || !delayElapsed || video.readyState < 2 || video.error) return;
+      finished = true;
+      controller.abort();
+      loader.remove();
+      onReady();
+    };
+    const timer = window.setTimeout(() => { delayElapsed = true; finish(); }, 1200);
+    video.addEventListener('loadeddata', finish, { signal: controller.signal });
+    video.addEventListener('error', () => {
+      finished = true;
+      window.clearTimeout(timer);
+      controller.abort();
+      loader.classList.add('clip-loader--error');
+      loader.setAttribute('aria-label', 'Video unavailable');
+      loader.textContent = 'VIDEO UNAVAILABLE';
+    }, { signal: controller.signal });
+    if (video.error) video.dispatchEvent(new Event('error'));
+    return () => { finished = true; window.clearTimeout(timer); controller.abort(); loader.remove(); };
+  }
+
   function finishLoading() {
     if (!isLoading || openingTransitionFinishing) return;
     window.clearTimeout(loadingTipTimer);
@@ -733,11 +797,17 @@
     loadingRun += 1;
     window.clearTimeout(loadingTipTimer);
     window.clearTimeout(loadingFinishTimer);
+    window.clearTimeout(chapterIntroTimer);
+    window.clearInterval(chapterIntroTypingTimer);
     window.clearTimeout(openingVideoFallbackTimer);
     fadeOutOpeningVideoAudio(.25, openingTransitionVideo);
     loadingTimeline?.kill();
     loadingTimeline = null;
     window.gsap?.killTweensOf(openingTransitionNode);
+    window.gsap?.killTweensOf(chapterIntro);
+    chapterIntro.hidden = true;
+    chapterIntro.style.removeProperty('opacity');
+    chapterIntro.style.removeProperty('visibility');
     openingTransitionNode?.remove();
     openingTransitionNode = null;
     openingTransitionVideo = null;
@@ -810,13 +880,13 @@
 
   function syncDisclaimerMessageHeight() {
     if (disclaimerFlow.hidden) return;
-    const copyWidth = disclaimerMessage.parentElement.getBoundingClientRect().width;
-    if (!copyWidth) return;
+    const messageWidth = disclaimerMessage.getBoundingClientRect().width;
+    if (!messageWidth) return;
     const probe = disclaimerMessage.cloneNode(false);
     probe.removeAttribute('id');
     Object.assign(probe.style, {
       position: 'fixed', left: '-10000px', top: '0', display: 'block',
-      width: `${Math.min(copyWidth, 700)}px`, maxWidth: 'none',
+      width: `${messageWidth}px`, maxWidth: 'none',
       height: 'auto', minHeight: '0', flex: 'none', margin: '0', visibility: 'hidden'
     });
     document.body.append(probe);
@@ -907,10 +977,7 @@
     let minimumElapsed = false;
     let openingReady = !video || reducedMotion;
     let started = false;
-    const beginOpening = () => {
-      if (started || run !== loadingRun || !isLoading || !minimumElapsed || !openingReady) return;
-      started = true;
-      window.clearTimeout(openingVideoFallbackTimer);
+    const playOpening = () => {
       if (!video || reducedMotion || video.error || video.readyState < 2) {
         if (video && !reducedMotion && !video.error) {
           try { video.play()?.catch(() => {}); } catch { /* The poster remains visible. */ }
@@ -951,6 +1018,39 @@
         if (playback?.then) playback.then(scheduleReveal).catch(failOpening);
         else scheduleReveal();
       } catch { failOpening(); }
+    };
+    const beginOpening = () => {
+      if (started || run !== loadingRun || !isLoading || !minimumElapsed || !openingReady) return;
+      started = true;
+      window.clearTimeout(openingVideoFallbackTimer);
+      if (slides[current]?.number !== '01') {
+        playOpening();
+        return;
+      }
+      loadingScreen.hidden = true;
+      loadingScreen.setAttribute('aria-hidden', 'true');
+      chapterIntro.hidden = false;
+      const titleText = 'THE LONG WAIT FOR GTA VI';
+      chapterIntroTitle.textContent = reducedMotion ? titleText : '';
+      if (!reducedMotion) {
+        let typedCharacters = 0;
+        chapterIntroTypingTimer = window.setInterval(() => {
+          typedCharacters += 1;
+          chapterIntroTitle.textContent = titleText.slice(0, typedCharacters);
+          if (typedCharacters >= titleText.length) window.clearInterval(chapterIntroTypingTimer);
+        }, 65);
+      }
+      chapterIntro.focus({ preventScroll: true });
+      chapterIntroTimer = window.setTimeout(() => {
+        if (run !== loadingRun || !isLoading) return;
+        playOpening();
+        if (window.gsap && !reducedMotion) {
+          window.gsap.to(chapterIntro, { autoAlpha: 0, duration: .6, ease: 'power2.inOut', onComplete: () => {
+            chapterIntro.hidden = true;
+            window.gsap.set(chapterIntro, { clearProps: 'opacity,visibility' });
+          } });
+        } else chapterIntro.hidden = true;
+      }, 5000);
     };
     if (video && !openingReady) {
       const markReady = () => { openingReady = true; beginOpening(); };
@@ -1117,9 +1217,12 @@
     $('slide-title').textContent = item.visual?.type === 'effort-cards'
       ? item.visual.heading || 'Effort Involved'
       : item.title || '';
-    slideNode.querySelector('.game-ux__lead')?.remove();
+    $('slide-title').before($('content-notice'));
+    slideNode.querySelector('.game-ux__intro')?.remove();
     if (item.visual?.type === 'game-ux' && item.visual.backdrop && item.visual.examples?.[0]?.description) {
-      $('slide-title').after(makeElement('p', 'game-ux__lead', item.visual.examples[0].description));
+      const intro = makeElement('div', 'game-ux__intro');
+      intro.append(makeElement('p', 'game-ux__lead', item.visual.examples[0].description));
+      $('slide-title').after(intro);
     }
     syncChapterSwitcher(item);
     const ordinal = String(current + 1).padStart(2, '0');
@@ -1130,6 +1233,9 @@
     const contentNotice = $('content-notice');
     contentNotice.hidden = !item.contentNotice;
     contentNotice.textContent = item.contentNotice || '';
+    if (item.visual?.type === 'game-ux' && item.visual.backdrop && item.contentNotice) {
+      slideNode.querySelector('.game-ux__intro')?.after(contentNotice);
+    }
     const body = $('slide-body');
     body.replaceChildren();
     body.hidden = ['launch-sequence', 'mood-carousel'].includes(item.visual?.type);
@@ -1406,6 +1512,7 @@
         video.poster = './assets/images/covers/gta6-cover.jpg';
         observeGameplayVideo(video);
         frame.append(video, makeElement('div', 'launch-showcase__video-label', 'GTA 6 GAMEPLAY FOOTAGE'));
+        showClipLoader(frame, video);
         media.append(frame);
         layout.append(media);
         root.append(layout);
@@ -1427,9 +1534,11 @@
           video.loop = true;
           video.autoplay = false;
           video.playsInline = true;
+          video.preload = 'auto';
           video.poster = entry.poster;
           video.setAttribute('aria-hidden', 'true');
           frame.append(video);
+          showClipLoader(frame, video);
 
           const copy = makeElement('span', 'effort-card__copy');
           copy.append(
@@ -1504,7 +1613,7 @@
           const copy = makeElement('div', 'game-ux__copy');
           if (!visual.backdrop) copy.append(makeElement('span', 'game-ux__game', example.game), makeElement('p', 'game-ux__description', example.description));
           if (example.points?.length) {
-            copy.append(makeElement('h3', 'game-ux__points-heading', 'WHAT TO NOTICE / HOW TO USE IT'));
+            copy.append(makeElement('h3', 'game-ux__points-heading', example.pointsHeading || (visual.backdrop ? 'HOW IT’S DONE' : 'WHAT TO NOTICE / HOW TO USE IT')));
             const points = makeElement('ul', 'game-ux__points');
             example.points.forEach((point) => points.append(makeElement('li', '', point)));
             copy.append(points);
@@ -1512,13 +1621,13 @@
           if (video) section.append(video);
           section.append(copy);
           if (visual.backdrop) {
-            const play = makeElement('button', 'game-ux__play');
+            const play = makeElement('button', 'button button--primary game-ux__play');
             play.type = 'button';
             play.setAttribute('aria-label', `Play ${example.game} gameplay fullscreen`);
             const playIcon = makeElement('span', 'game-ux__play-icon');
             playIcon.append(makeMaterialIcon('play_arrow'));
-            play.append(playIcon, makeElement('span', 'game-ux__play-label', 'PLAY GAMEPLAY'));
-            section.append(play);
+            play.append(playIcon, makeElement('span', 'game-ux__play-label', 'WATCH EXAMPLE'));
+            slideNode.querySelector('.game-ux__intro').append(play);
           }
           root.append(section);
         });
@@ -1674,6 +1783,13 @@
   function bindGameUxBackdrop(root, example) {
     const backdrop = makeElement('div', 'game-ux-backdrop');
     backdrop.setAttribute('aria-hidden', 'true');
+    if (example.poster) {
+      const poster = makeElement('img', 'game-ux-backdrop__poster');
+      poster.src = example.poster;
+      poster.alt = '';
+      backdrop.classList.add('has-poster');
+      backdrop.append(poster);
+    }
     const backgroundVideo = takePreparedVideo(example.video, 'game-ux-backdrop__video');
     backgroundVideo.preload = 'auto';
     backgroundVideo.muted = true;
@@ -1723,9 +1839,11 @@
     controls.append(progress, controlsRow);
     dialog.append(player, toolbar, controls);
     experience.append(dialog);
-    const playButton = root.querySelector('.game-ux__play');
+    const playButton = slideNode.querySelector('.game-ux__play');
     let disposing = false;
+    let hasPlayed = false;
     let controlsTimer;
+    let cancelPlayerLoading = null;
     const formatTime = (value) => {
       if (!Number.isFinite(value) || value < 0) return '--:--';
       const seconds = Math.floor(value);
@@ -1764,6 +1882,7 @@
       showControls();
     };
     const togglePlayback = () => {
+      if (dialog.querySelector('.clip-loader')) return;
       if (player.paused) player.play()?.catch(() => { status.textContent = 'PRESS PLAY'; });
       else player.pause();
     };
@@ -1775,7 +1894,11 @@
       status.textContent = '';
       dialog.showModal();
       closeButton.focus();
-      player.play()?.catch(() => { status.textContent = 'PRESS PLAY'; updatePlayback(); });
+      cancelPlayerLoading?.();
+      cancelPlayerLoading = showClipLoader(dialog, player, () => {
+        if (dialog.open) player.play()?.catch(() => { status.textContent = 'PRESS PLAY'; updatePlayback(); });
+      });
+      player.load();
     });
     closeButton.addEventListener('click', () => dialog.close());
     playback.addEventListener('click', togglePlayback);
@@ -1786,15 +1909,22 @@
       updateProgress();
     });
     ['loadedmetadata', 'durationchange', 'timeupdate', 'seeked'].forEach((eventName) => player.addEventListener(eventName, updateProgress));
+    player.addEventListener('playing', () => { hasPlayed = true; });
+    backgroundVideo.addEventListener('playing', () => { if (!dialog.open) backdrop.classList.add('is-playing'); });
+    backgroundVideo.addEventListener('error', () => backdrop.classList.remove('is-playing'));
     ['play', 'pause', 'ended'].forEach((eventName) => player.addEventListener(eventName, updatePlayback));
     ['pointermove', 'pointerenter', 'focusin', 'keydown'].forEach((eventName) => dialog.addEventListener(eventName, showControls));
     dialog.addEventListener('close', () => {
       clearTimeout(controlsTimer);
+      cancelPlayerLoading?.();
+      cancelPlayerLoading = null;
       const time = player.currentTime;
       player.pause();
       if (disposing) return;
-      try { backgroundVideo.currentTime = player.ended ? 0 : time; } catch { /* Metadata may still be loading. */ }
-      backgroundVideo.play()?.catch(() => {});
+      if (hasPlayed) {
+        try { backgroundVideo.currentTime = player.ended ? 0 : time; } catch { /* Metadata may still be loading. */ }
+        backgroundVideo.play()?.catch(() => {});
+      }
       playButton.focus();
     });
     return () => {
@@ -1912,6 +2042,7 @@
     const preview = root.querySelector('.camera-views__preview');
     const listeners = [];
     let activeEntry = null;
+    let cancelLoading = null;
     const show = (index, selected = false) => {
       const entry = entries[index];
       const previousVideo = preview.querySelector('video');
@@ -1920,14 +2051,9 @@
         try { previousVideo.currentTime = 0; } catch { /* Metadata may still be loading. */ }
         if (activeEntry?.video && !previousVideo.error) preparedVideos.set(activeEntry.video, previousVideo);
       }
-      preview.replaceChildren(makeCameraPoster(entry, index));
+      cancelLoading?.();
+      preview.replaceChildren();
       activeEntry = entry;
-      if (entry.previewImage) {
-        const image = makeElement('img', 'camera-views__still');
-        image.src = entry.previewImage;
-        image.alt = '';
-        preview.append(image);
-      }
       preview.setAttribute('aria-label', `${entry.title} example`);
       cards.forEach((card, cardIndex) => card.setAttribute('aria-pressed', String(cardIndex === index)));
       if (entry.video) {
@@ -1937,10 +2063,14 @@
         video.loop = true;
         video.playsInline = true;
         video.setAttribute('aria-hidden', 'true');
-        video.addEventListener('loadeddata', () => video.classList.add('is-ready'), { once: true });
-        if (video.readyState >= 2) video.classList.add('is-ready');
         preview.append(video);
-        if (selected || !reducedMotion) video.play()?.catch(() => {});
+        video.preload = 'auto';
+        cancelLoading = showClipLoader(preview, video, () => {
+          video.classList.add('is-ready');
+          if (selected || !reducedMotion) video.play()?.catch(() => {});
+        });
+      } else {
+        preview.append(makeCameraPoster(entry, index));
       }
       if (entry.gameName) preview.append(makeElement('span', 'camera-views__game-name', entry.gameName));
     };
@@ -1952,6 +2082,7 @@
     show(0);
     return () => {
       listeners.forEach((remove) => remove());
+      cancelLoading?.();
       preview.querySelector('video')?.pause();
     };
   }
@@ -1969,6 +2100,7 @@
     let questionTimer = null;
     let progressTimer = null;
     let controlsTimer = null;
+    let cancelClipLoading = null;
     const listen = (target, type, handler, options) => {
       target.addEventListener(type, handler, options);
       listeners.push(() => target.removeEventListener(type, handler, options));
@@ -1988,6 +2120,8 @@
       if (!overlay || (closing && restoreFocus)) return;
       closing = true;
       session += 1;
+      cancelClipLoading?.();
+      cancelClipLoading = null;
       const closeToken = session;
       clearTimeout(questionTimer);
       clearInterval(progressTimer);
@@ -2036,6 +2170,7 @@
       const token = ++session;
       let opening = true;
       let localVideo = null;
+      let localLoading = false;
       let playerReady = false;
       let playing = false;
       let scrubbing = false;
@@ -2098,13 +2233,13 @@
       poll.setAttribute('aria-label', `Mood question for ${game.title}`);
       poll.append(
         makeElement('span', 'mood-carousel__poll-kicker', 'YOUR IMPRESSION'),
-        makeElement('h3', 'mood-carousel__question-title', 'What vibe did you feel?'),
-        makeElement('p', 'mood-carousel__poll-hint', 'No right answer. Pick the feeling you got.')
+        makeElement('h3', 'mood-carousel__question-title', 'Which emotion did this clip make you feel most?'),
+        makeElement('p', 'mood-carousel__poll-hint', 'No right answer. Pick the emotion you felt most.')
       );
       const choices = makeElement('div', 'mood-carousel__choices');
       choices.setAttribute('role', 'group');
-      choices.setAttribute('aria-label', 'Choose the vibe you felt');
-      ['PLAYFUL / WARM', 'TENSE / UNEASY', 'CURIOUS / MYSTERIOUS', 'GRAND / AWE-INSPIRING'].forEach((label, choiceIndex) => {
+      choices.setAttribute('aria-label', 'Choose the emotion you felt most');
+      ['JOY', 'FEAR', 'CURIOSITY', 'EXCITEMENT'].forEach((label, choiceIndex) => {
         const choice = makeElement('button', 'mood-carousel__choice');
         choice.type = 'button';
         choice.setAttribute('aria-pressed', 'false');
@@ -2205,7 +2340,7 @@
         else if (playerReady) { if (value) player.mute(); else player.unMute(); }
       };
       const startPlayback = () => {
-        if (transitioning || token !== session) return;
+        if (transitioning || token !== session || localLoading) return;
         if (localVideo) localVideo.play()?.catch(() => { setPlaying(false); playerStatus.textContent = 'PRESS PLAY'; });
         else if (playerReady) player.playVideo();
       };
@@ -2253,13 +2388,14 @@
           media.hidden = true;
           poll.hidden = false;
           poll.classList.add('is-entering');
-          $('live-message').textContent = `Mood question for ${game.title}. What vibe did you feel?`;
+          $('live-message').textContent = `Mood question for ${game.title}. Which emotion did this clip make you feel most?`;
         }, reducedMotion ? 0 : 420);
       };
       skip.addEventListener('click', showQuestion);
       if (game.clip) {
         const video = takePreparedVideo(game.clip, 'mood-player__video');
         localVideo = video;
+        localLoading = true;
         video.muted = false;
         video.defaultMuted = false;
         video.playsInline = true;
@@ -2275,9 +2411,14 @@
         video.addEventListener('playing', () => setPlaying(true));
         video.addEventListener('error', () => { playerStatus.textContent = 'VIDEO UNAVAILABLE'; media.append(makeElement('p', 'mood-player__error', 'This clip could not be loaded.')); });
         media.prepend(video);
-        playButton.disabled = false;
-        muteButton.disabled = false;
         video.preload = 'auto';
+        cancelClipLoading = showClipLoader(media, video, () => {
+          if (token !== session || transitioning) return;
+          localLoading = false;
+          playButton.disabled = false;
+          muteButton.disabled = false;
+          if (!opening) startPlayback();
+        });
         if (video.readyState >= 1) updateProgress();
       } else {
         const iframe = makeElement('iframe', 'mood-player__video');
@@ -2889,8 +3030,14 @@
         cards = [...root.querySelectorAll('.game-type-card')];
         break;
       case 'camera-cards':
-        cards = [...root.querySelectorAll('.camera-views__list .camera-card'), root.querySelector('.camera-views__preview')].filter(Boolean);
-        break;
+        cards = [...root.querySelectorAll('.camera-views__list .camera-card')];
+        if (cards.length) {
+          window.gsap.fromTo(cards,
+            { autoAlpha: 0, x: -12, y: 8 },
+            { autoAlpha: 1, x: 0, y: 0, duration: .36, stagger: .06, ease: 'power2.out', clearProps: 'transform,opacity,visibility' }
+          );
+        }
+        return;
       case 'mood-carousel':
         cards = [...root.querySelectorAll('.mood-gallery__card')];
         break;
@@ -3299,6 +3446,44 @@
     }
   }
 
+  function restoreShowcaseTransitionLayers() {
+    const outgoingVideo = gtaTransition.querySelector('.gta-transition__video');
+    if (outgoingVideo && outgoingVideo !== gtaIntroVideo) outgoingVideo.remove();
+    gtaTransition.prepend(gtaIntroVideo);
+    gtaTransition.append(gtaTransitionCaption);
+    gtaTransitionBackdrop.hidden = true;
+  }
+
+  function revealSecondShowcaseClip() {
+    const outgoingVideo = gtaIntroVideo;
+    const incomingVideo = outgoingVideo.cloneNode(false);
+    incomingVideo.removeAttribute('id');
+    const incomingSource = document.createElement('source');
+    incomingSource.type = 'video/mp4';
+    incomingVideo.append(incomingSource);
+    gtaIntroVideo = incomingVideo;
+    gtaIntroSource = incomingSource;
+    observeGameplayVideo(incomingVideo);
+    bindGtaVideoEvents(incomingVideo);
+    gtaTransitionBackdrop.append(incomingVideo, gtaTransitionCaption);
+    gtaTransitionBackdrop.hidden = false;
+
+    const reveal = () => {
+      if (!showcaseSequenceActive || showcaseSequenceStage !== 'playing' ||
+          showcaseSequenceIndex !== 1 || gtaIntroVideo !== incomingVideo ||
+          incomingVideo.parentElement !== gtaTransitionBackdrop) return;
+      const frame = $('app').getBoundingClientRect();
+      const radius = Math.ceil(Math.hypot(frame.width, frame.height) * 1.04);
+      gtaTransition.style.clipPath = `circle(${radius}px at 0px 0px)`;
+      animateShowcaseCircle('circle(0px at 0px 0px)', .82, () => {
+        gtaTransition.hidden = true;
+      });
+    };
+    incomingVideo.addEventListener('playing', reveal, { once: true });
+    setShowcaseClip(1);
+    startShowcaseClip(1);
+  }
+
   function finishShowcaseSequence() {
     if (!showcaseSequenceActive || showcaseSequenceStage === 'final-shrink') return;
     window.clearTimeout(showcaseSequenceTimer);
@@ -3308,6 +3493,8 @@
     window.gsap?.killTweensOf(gtaIntroVideo);
     window.gsap?.killTweensOf(gtaTransitionCaption);
     gtaIntroVideo.pause();
+    restoreShowcaseTransitionLayers();
+    gtaTransition.hidden = false;
     gtaIntroVideo.style.opacity = '0';
     gtaTransitionCaption.hidden = true;
     render(2, true);
@@ -3352,21 +3539,8 @@
         finishShowcaseSequence();
         return;
       }
-      gtaTransitionBackdrop.hidden = false;
-      animateShowcaseCircle(gtaClipHiddenPath, .66, () => {
-        gtaTransition.style.clipPath = gtaClipHiddenPath;
-        gtaTransitionCaption.hidden = true;
-        gtaIntroVideo.style.opacity = '0';
-        setShowcaseClip(1);
-        showcaseSequenceTimer = window.setTimeout(() => {
-          showcaseSequenceTimer = undefined;
-          if (!showcaseSequenceActive || showcaseSequenceStage !== 'between-clips') return;
-          window.gsap?.killTweensOf(gtaIntroVideo);
-          showcaseSequenceStage = 'opening-second-clip';
-          startShowcaseClip(1);
-          animateShowcaseCircle(gtaClipFullPath, .66);
-        }, 220);
-      });
+      gtaTransitionCaption.hidden = true;
+      revealSecondShowcaseClip();
     };
     if (completedIndex === 0) {
       if (window.gsap && !reducedMotion) {
@@ -3508,15 +3682,20 @@
     return true;
   }
 
+  function bindGtaVideoEvents(video) {
+    video.addEventListener('ended', () => {
+      if (video !== gtaIntroVideo) return;
+      if (showcaseSequenceActive) handleShowcaseClipEnd();
+      else finishGtaClipTransition();
+    });
+    video.addEventListener('error', () => {
+      if (video !== gtaIntroVideo) return;
+      if (showcaseSequenceActive) handleShowcaseClipError();
+      else handleGtaClipError();
+    });
+  }
   observeGameplayVideo(gtaIntroVideo);
-  gtaIntroVideo.addEventListener('ended', () => {
-    if (showcaseSequenceActive) handleShowcaseClipEnd();
-    else finishGtaClipTransition();
-  });
-  gtaIntroVideo.addEventListener('error', () => {
-    if (showcaseSequenceActive) handleShowcaseClipError();
-    else handleGtaClipError();
-  });
+  bindGtaVideoEvents(gtaIntroVideo);
   $('new-game').addEventListener('click', () => { tick(); showContentWarning(); });
   $('settings-open').addEventListener('click', () => { tick(); settingsPanel.showModal(); $('settings-close').focus(); });
   $('settings-close').addEventListener('click', () => { tick(); settingsPanel.close(); });
