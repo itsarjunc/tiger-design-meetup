@@ -76,6 +76,10 @@
       </section>
 
       <section class="loading-screen" id="loading-screen" role="status" aria-live="polite" aria-atomic="true" aria-label="Loading" tabindex="-1" hidden>
+        <div class="loading-screen__chapter" id="loading-chapter" hidden>
+          <p class="chapter-intro__label">CHAPTER 01</p>
+          <h1 class="chapter-intro__title">ALTERNATE WORLDS</h1>
+        </div>
         <div class="loading-screen__center">
           <div class="loading-screen__runner" id="loading-spinner" aria-hidden="true">
             <img class="loading-screen__dino-frame loading-screen__dino-frame--one" src="./assets/images/dino-run-1.png?v=2" alt="">
@@ -89,9 +93,22 @@
         </div>
       </section>
 
-      <section class="chapter-intro" id="chapter-intro" aria-labelledby="chapter-intro-title" tabindex="-1" hidden>
-        <p class="chapter-intro__label">CHAPTER 01</p>
-        <h1 class="chapter-intro__title" id="chapter-intro-title" aria-label="The Long Wait for GTA VI">THE LONG WAIT FOR GTA VI</h1>
+      <section class="chapter-intro loading-screen loading-screen--chapter" id="chapter-intro" aria-labelledby="chapter-intro-title" tabindex="-1" hidden>
+        <div class="loading-screen__chapter" id="chapter-intro-content">
+          <p class="chapter-intro__label" id="chapter-intro-label">CHAPTER 02</p>
+          <h1 class="chapter-intro__title" id="chapter-intro-title">PSYCHOLOGY AT PLAY</h1>
+        </div>
+        <div class="loading-screen__center">
+          <div class="loading-screen__runner" aria-hidden="true">
+            <img class="loading-screen__dino-frame loading-screen__dino-frame--one" src="./assets/images/dino-run-1.png?v=2" alt="">
+            <img class="loading-screen__dino-frame loading-screen__dino-frame--two" src="./assets/images/dino-run-2.png?v=2" alt="">
+          </div>
+          <p class="loading-screen__label">LOADING</p>
+        </div>
+        <div class="loading-screen__tip">
+          <p class="loading-screen__tip-label">FUN FACT</p>
+          <p class="loading-screen__tip-text" id="chapter-tip-text"></p>
+        </div>
       </section>
 
       <section class="interstitial-screen" id="disclaimer-flow" aria-labelledby="interstitial-title" hidden>
@@ -113,7 +130,7 @@
             <button class="chapter-switcher__select" id="chapter-select" type="button" aria-expanded="false" aria-controls="chapter-menu" aria-label="Choose a chapter">
               <span class="chapter-switcher__text">
                 <span class="chapter-switcher__prefix" id="chapter-tag">CHAPTER 01:</span>
-                <span class="chapter-switcher__value" id="chapter-name">The Long Wait for GTA VI</span>
+                <span class="chapter-switcher__value" id="chapter-name">ALTERNATE WORLDS</span>
               </span>
               <svg class="chapter-switcher__chevron" id="chapter-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
             </button>
@@ -183,7 +200,7 @@
 
       <div class="gta-transition" id="gta-transition" aria-hidden="true" hidden>
         <video class="gta-transition__video" id="gta-intro-video" preload="auto" poster="./assets/images/covers/gta6-cover.jpg" playsinline tabindex="-1">
-          <source id="gta-intro-source" src="./assets/video/optimized/gta6-intro.mp4" type="video/mp4">
+          <source id="gta-intro-source" src="./assets/video/optimized/gta6-intro-v3.mp4" type="video/mp4">
         </video>
         <div class="gta-transition__caption" id="gta-transition-caption" hidden>
           <p class="gta-transition__eyebrow" id="gta-transition-eyebrow"></p>

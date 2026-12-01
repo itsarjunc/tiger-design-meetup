@@ -15,6 +15,7 @@ function cleanChapter(value) {
   return value
     .replace(/^Opening\s+·\s+/i, '')
     .replace(/^Chapter\s+\d+\s+·\s+/i, '')
+    .replace(/^Part\s+\d+\s+·\s+/i, '')
     .replace(/\s+·\s+\d+\s+minutes?\s*$/i, '')
     .trim();
 }
@@ -32,10 +33,10 @@ function parseScript(markdown) {
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
     if (/^##\s+Sources and fact-check notes/i.test(line)) break;
-    const chapterMatch = line.match(/^##\s+(Opening|Chapter\s+\d+)\s+·\s+(.+)$/i);
+    const chapterMatch = line.match(/^##\s+(Opening|Chapter\s+\d+|Part\s+\d+)\s+·\s+(.+)$/i);
     if (chapterMatch) {
       chapter = cleanChapter(`${chapterMatch[1]} · ${chapterMatch[2]}`);
-      if (/^Chapter\s+04\b/i.test(chapterMatch[1])) {
+      if (/^Part\s+04\b/i.test(chapterMatch[1])) {
         const end = lines.findIndex((candidate, index) => index > i && /^##\s/.test(candidate));
         const finish = end < 0 ? lines.length : end;
         const notes = lines.slice(i + 1, finish).join('\n').replace(/^\n+|\n+$/g, '');
@@ -63,7 +64,7 @@ function parseScript(markdown) {
 function parseSources(markdown) {
   const sourceStart = markdown.indexOf('## Sources and fact-check notes');
   if (sourceStart < 0) return [];
-  return markdown.slice(sourceStart).split('\n')
+  return markdown.slice(sourceStart).replace(/\r\n/g, '\n').split('\n')
     .filter((line) => /^-\s+\*\*.+?:\*\*\s+/.test(line))
     .map((line) => {
       const match = line.match(/^-\s+\*\*(.+?):\*\*\s+(.+)$/);
@@ -91,18 +92,23 @@ const supplementalSources = [
     ]
   },
   {
-    title: 'Newzoo · 2026 market forecast',
-    summary: 'Newzoo’s 2026 global market forecast and player estimate.',
-    links: [{ label: 'Newzoo key numbers', url: 'https://new.newzoo.com/key-numbers' }]
+    title: 'Newzoo \u00b7 2025 global games revenue',
+    summary: 'Newzoo estimate of global spending on games in 2025.',
+    links: [{ label: 'Newzoo 2025 global revenue', url: 'https://newzoo.com/articles/global-games-market-2025' }]
   },
   {
-    title: 'ESA · 2026 Economic Impact Report',
-    summary: 'Primary report for the 2025 U.S. jobs and GDP estimates.',
-    links: [{ label: 'ESA report (PDF)', url: 'https://www.theesa.com/wp-content/uploads/2026/04/EIR_2026_FINAL.pdf' }]
+    title: 'Omdia \u00b7 gaming accessories',
+    summary: '2025 forecast for worldwide gaming peripherals and accessories, including monitors; excludes other hardware.',
+    links: [{ label: 'Omdia accessories forecast', url: 'https://omdia.tech.informa.com/pr/2025/sep/games-peripherals-and-accessories-will-be-a-$20-billion-market-in-2025' }]
+  },
+  {
+    title: 'SteamDB \u00b7 PUBG player peak',
+    summary: 'PUBG concurrent player peak on Steam on 13 January 2018.',
+    links: [{ label: 'PUBG Steam charts', url: 'https://steamdb.info/app/578080/charts/' }]
   },
   {
     title: 'Esports Charts · 2025 Worlds',
-    summary: 'Viewership reference for the 2025 League of Legends World Championship final.',
+    summary: 'Viewership for the 2025 League of Legends World Championship final; excludes Chinese streaming platforms.',
     links: [{ label: '2025 Worlds viewership', url: 'https://escharts.com/news/most-viewed-esports-events-2025' }]
   },
   {
@@ -118,8 +124,8 @@ const supplementalSources = [
 ];
 
 const sourceSlides = parseScript(script);
-if (sourceSlides.length !== 8) {
-  throw new Error(`Expected 7 numbered slides and one unnumbered moment; parsed ${sourceSlides.length}.`);
+if (sourceSlides.length !== 12) {
+  throw new Error(`Expected 11 numbered slides and one unnumbered moment; parsed ${sourceSlides.length}.`);
 }
 const sourceNotes = [...parseSources(script), ...supplementalSources];
 const slides = sourceSlides.map((sourceSlide) => {
@@ -151,15 +157,17 @@ slides.splice(cameraIndex + 1, 0, { id: 'game-objectives', number: '06', ...slid
 // The mood moment closes Chapter 01; Chapter 02 begins with slide 08.
 slides.forEach((slide, index) => {
   const psychologyChapter = index >= 7;
-  slide.chapter = psychologyChapter ? 'THE PSYCHOLOGY OF PLAY' : 'BEYOND THE GAME';
-  slide.section = psychologyChapter ? 'CHAPTER 02 - THE PSYCHOLOGY OF PLAY' : 'CHAPTER 01 - BEYOND THE GAME';
+  slide.chapter = psychologyChapter ? 'PSYCHOLOGY AT PLAY' : 'ALTERNATE WORLDS';
+  slide.section = psychologyChapter ? 'CHAPTER 02 - PSYCHOLOGY AT PLAY' : 'CHAPTER 01 - ALTERNATE WORLDS';
 });
 
 await rm(output, { recursive: true, force: true });
 await mkdir(path.join(output, 'vendor'), { recursive: true });
 const skipFinderMetadata = (source) => path.basename(source) !== '.DS_Store';
 await cp(path.join(root, 'fonts'), path.join(output, 'fonts'), { recursive: true, filter: skipFinderMetadata });
-await cp(path.join(root, 'assets'), path.join(output, 'assets'), { recursive: true, filter: skipFinderMetadata });
+const sourceVideoDirs = new Set(['clips', 'library'].map((name) => path.resolve(root, 'assets', 'video', name)));
+const runtimeAsset = (source) => skipFinderMetadata(source) && !sourceVideoDirs.has(path.resolve(source));
+await cp(path.join(root, 'assets'), path.join(output, 'assets'), { recursive: true, filter: runtimeAsset });
 for (const file of ['index.html', 'styles.css', 'app.js']) {
   await cp(path.join(root, file), path.join(output, file));
 }

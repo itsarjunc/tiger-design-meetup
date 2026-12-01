@@ -19,6 +19,8 @@ _Italic lines are presentation cues. The rest is the spoken copy._
 
 ---
 
+## Chapter 01 · ALTERNATE WORLDS
+
 ## Opening · The Pull of One More Round · 1 minute
 
 ### Slide 01 — What’s Your Favorite Game? · 1 minute
@@ -33,7 +35,7 @@ Games are something I love. They give me a break from everyday life and let me e
 
 You don’t have to be a gamer to join this conversation. Video games are a huge part of entertainment and technology, and the design behind them is worth understanding even if you don’t play. We’ll look at how they guide our attention, choices, and motivation.
 
-## Chapter 01 · The Long Wait for GTA VI
+## Part 01 · The Long Wait for GTA VI
 
 ### Slide 02 — THE GTA HYPE!
 
@@ -55,29 +57,29 @@ _If an approved local Miami-Dade promotion clip is available, play it briefly he
 
 After all those years, for a lot of us, it finally feels like our turn.
 
-## Chapter 02 · THE SCALE
+## Part 02 · THE SCALE
 
 ### Slide 03 — THE INDUSTRY & ESPORTS · 3 minutes
 
 GTA is one game. Now let us zoom out a little.
 
-Newzoo forecasts that the global games market will bring in about 213.9 billion U.S. dollars in 2026, with an estimated 3.7 billion people playing games. Those are forecasts, but they give us a sense of the size of the audience and the business.
+Newzoo estimates that video games generated 201.6 billion U.S. dollars worldwide in 2025. That covers spending on games across mobile, PC, and console.
 
-Games also support a lot of work. A 2026 report from the Entertainment Software Association estimates that the U.S. video game industry supported about 250,000 jobs and added 65.5 billion dollars to the U.S. economy in 2025. That is a U.S. figure, not a global one.
+The equipment around games is a market of its own. Omdia forecast more than 20 billion dollars in global spending on gaming accessories in 2025, including monitors, controllers, headsets, keyboards, and mice. That is an accessories forecast, not the value of all gaming hardware.
 
-So when we talk about video games, we are talking about more than someone playing at home. We are talking about a huge part of entertainment and technology, with millions of players and a lot of people and businesses behind it.
+And the number of people playing together can be enormous. PUBG reached 3.26 million players at the same time on Steam in 2018. That is one game on one platform, not a count of everyone playing worldwide.
 
 Games are not only played; they are watched, too. That brings me to esports.
 
 _Has anyone here heard of esports? What do you think it means? If not_ In simple words, esports are organized video game competitions. Players or teams compete by a set of rules. People watch online or in person, just like they watch other competitions.
 
-Some of the big names are League of Legends, Mobile Legends: Bang Bang, Counter-Strike, Dota 2, and VALORANT. In 2025, the League of Legends World Championship final had a peak of around 6.75 million people watching at the same time, according to Esports Charts.
+Some of the big names are League of Legends, Mobile Legends: Bang Bang, Counter-Strike, Dota 2, and VALORANT. In 2025, the League of Legends World Championship final had a peak of around 6.75 million people watching at the same time, according to Esports Charts. That count excludes Chinese streaming platforms.
 
 Esports is another sign of how far games have grown. People do not only play them. They watch, follow teams, and cheer for players.
 
 ---
 
-## Chapter 03 · The Making · 5 minutes
+## Part 03 · The Making · 5 minutes
 
 ### Slide 04 — How Do Performances Become Playable Worlds? · 3 minutes
 
@@ -113,13 +115,15 @@ So if I say FPS or third-person later, you have a quick picture of what I mean. 
 
 ---
 
-## Chapter 04 · How Does a Game Set the Mood?
+## Part 04 · How Does a Game Set the Mood?
 
 Every game has its own story and vibe to share and the studio behind it sets the environment, music, sound design, lighting and many such factors to cohesivly set an immservice experience for the player. Let me show you some clips from a different type of games and yall can vote it for the feeling you got from it.
 
 Sackboy, Dead Space Remake, Pragmata, Battlefield 3
 
-## Chapter 05 · The Rules You Feel Before You Notice · 6 minutes
+## Chapter 02 · PSYCHOLOGY AT PLAY
+
+## Part 05 · The Rules You Feel Before You Notice · 6 minutes
 
 ### Slide 07 — Contextual Onboarding · 1 minute
 
@@ -137,10 +141,54 @@ Look for the enemy's appearance, sound and behavior. A designer can stage an enc
 
 *Play the clip, with a horror and explosive violence warning.*
 
+### Slide 09 — Friction Creates Tension · 1 minute
+
+In Alien: Isolation, saving your progress means finding a save station and waiting while the game saves. During those seconds, the player remains exposed.
+
+In most products, we try to remove friction. Here, the designers deliberately add it. Saving protects your progress, but the delay means you have to choose the right moment. That interaction cost turns a routine action into a risk-and-reward decision.
+
+Friction can serve the experience when it creates a meaningful choice. The same delay in a banking or healthcare app might simply frustrate users, so context matters.
+
+*Play the clip; the player reaches the save station around 0:50. Point out the time spent exposed.*
+
+### Slide 10 — Navigation Through the Environment · 1 minute
+
+In Ghost of Tsushima, the player selects a destination and the wind moves through the landscape to show the way.
+
+This is wayfinding: helping someone understand where to go. Instead of relying on a persistent arrow, the game uses environmental cues, including wind and foliage, to communicate direction. The guidance fits the world the player is already looking at.
+
+The UX lesson is to put guidance where people are already paying attention, in a form that fits the experience.
+
+*Show the Guiding Wind and point out the movement of the landscape.*
+
+### Slide 11 — Designing an Emotional Pause · 1 minute
+
+In The Last of Us, Joel and Ellie discover giraffes after a long stretch of danger. The pace slows and the player gets a quiet moment with them.
+
+This is emotional design and pacing. The experience is not only about what the player can do; it is also about making space for them to feel. The contrast with the earlier tension can make this moment of relief and connection more powerful.
+
+The UX lesson is to consider the rhythm of an experience, not only individual actions. People may need a pause after something demanding.
+
+*Show Joel and Ellie discovering the giraffes.*
+
+### Slide 12 — Showing Cause and Effect · 1 minute
+
+In A Plague Tale: Innocence, Amicia carries a torch through an area filled with rats. As the light moves, the rats pull away from it.
+
+This is feedback: the player acts and immediately sees a response. The light also makes the safer space visible. Instead of needing a long explanation, the player can learn the relationship between light and danger by interacting with the environment.
+
+The UX lesson is to make the result of an action visible enough that people understand what changed and what they can do next.
+
+*Play the clip and point out the torch moving and the rats reacting.*
+
 ---
 
 ## Sources and fact-check notes · Not spoken
 
+- **Alien: Isolation save stations:** The game manual says saving is limited to designated stations and takes several seconds while the player is exposed ([game manual](https://www.feralinteractive.com/en/manuals/alienisolation/latest/steam/)). The presentation uses the locally supplied clip; its source is not documented here.
+- **Ghost of Tsushima navigation:** The developers describe using the wind direction as a quest indicator ([PlayStation Blog](https://blog.playstation.com/2021/01/12/how-stunning-visual-effects-bring-ghost-of-tsushima-to-life/)). [Guiding Wind gameplay](https://www.youtube.com/watch?v=0PzxRY7uCaA).
+- **The Last of Us giraffe scene:** The team discusses creating the giraffe sequence in [Naughty Dog's official podcast](https://www.naughtydog.com/podcasts/thelastofus/en/ep-04). The presentation uses the locally supplied clip; its source is not documented here.
+- **A Plague Tale feedback:** The developers discuss rats, light and gameplay in the [PlayStation Blog](https://blog.playstation.com/?p=210976). The presentation uses the locally supplied clip; its source is not documented here. For the UX principle, see [Nielsen Norman Group on visibility of system status](https://www.nngroup.com/articles/visibility-system-status/).
 - **GTA launch and production estimates:** Take-Two reported GTA V retail sales of more than $800 million in its first 24 hours and more than $1 billion in its first three days ([company release](https://ir.take2games.com/static-files/89147540-5f6a-4c86-bdd6-caeae6ea799a)). Rockstar/Take-Two reported 32.5 million GTA VI units sold before release and $3.79 billion in worldwide day-one retail sales, based on company estimates through November 19, 2026 ([company release](https://ir.take2games.com/node/32701)). Guinness World Records lists GTA V’s $137.5 million development budget as an estimate based on analyst Arvind Bhatia’s calculation ([record note](https://www.guinnessworldrecords.com/world-records/73157-largest-budget-for-an-action-adventure-videogame)). Fortune reports a $1 billion to $1.5 billion GTA VI development estimate from industry analysts cited by Business Insider; Rockstar and Take-Two did not confirm a figure ([Fortune report](https://fortune.com/article/grand-theft-auto-6-gta-strauss-zelnick-ceo-video-games-tech-take-two-interactive/)). Bloomberg reports that Rockstar rejected a claim that GTA VI cost more than $1.5 billion ([Bloomberg feature](https://bloomberg.com/features/2026-grand-theft-auto-6-making-of)). Label these as estimates, not disclosed budgets. The $2.99 billion and 4.7× comparison uses $800 million as a reference point; GTA V’s reported amount was more than $800 million, so the exact difference is unknown. VGChartz estimated over 7 million GTA V pre-orders worldwide on September 16, 2013; this is a third-party estimate of copies, not a disclosed revenue total ([worldwide pre-order estimate](https://www.vgchartz.com/article/251301/grand-theft-auto-v-worldwide-preorders-smash-records/)). GTA V lifetime revenue exceeded $9.5 billion in a May 2025 report, an outside estimate ([Fortune report](https://fortune.com/2025/05/06/grand-theft-auto-vi-second-trailer/)); Take-Two has not disclosed a per-game lifetime revenue total. Sensor Tower estimated GTA VI pre-order revenue at $2.36 billion ([Sensor Tower](https://sensortower.com/blog/gta-vi-hits-all-time-record-2-3b-pre-orders)); Alinea Analytics estimated $4.7 billion in its first week ([report](https://www.gamesradar.com/games/grand-theft-auto/gta-6-sales-estimates-place-it-above-cyberpunk-2077-the-sims-and-the-first-pokemon-games-as-the-13th-best-selling-game-ever/)). These figures use different scopes and time periods. Sales are not profit.
 - **Miami-Dade promotion:** The County’s official release supports the $3.9 million package, the “Welcome to Vice City” sign, and planned airport and transport advertising ([Miami-Dade County announcement](https://www.miamidade.gov/global/release.page?Mduid_release=rel1793224106473569)). SOURCE CHECK BEFORE PRESENTING: verify the current approval status of the proposed designs and planned placements.
 - **GTA VI platform status:** Rockstar’s official page lists PlayStation 5 and Xbox Series X|S ([official game page](https://www.rockstargames.com/VI)); no PC release date was listed as of November 23, 2026. Recheck before presenting.

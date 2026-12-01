@@ -47,8 +47,12 @@
   const uiSoundBuffers = {};
   const activeUiSources = {};
   const loadingScreen = $('loading-screen');
+  const loadingChapter = $('loading-chapter');
   const chapterIntro = $('chapter-intro');
+  const chapterIntroLabel = $('chapter-intro-label');
   const chapterIntroTitle = $('chapter-intro-title');
+  const chapterIntroContent = [$('chapter-intro-content'), chapterIntro.querySelector('.loading-screen__center'), chapterIntro.querySelector('.loading-screen__tip')];
+  const chapterTipText = $('chapter-tip-text');
   const loadingSpinner = $('loading-spinner');
   const loadingTipText = $('loading-tip-text');
   const disclaimerFlow = $('disclaimer-flow');
@@ -98,6 +102,8 @@
   let showcaseSequenceTimer;
   let showcaseClipFailed = false;
   let pendingMetricEntrance = null;
+  let pendingLoadingEntrance = null;
+  let slideEntranceTargets = [];
   let gtaClipHiddenPath = '';
   let gtaClipFullPath = '';
   let loadingTipIndex = 0;
@@ -105,7 +111,12 @@
   let loadingFinishTimer;
   let chapterIntroTimer;
   let chapterIntroTypingTimer;
+  let chapterTransitionActive = false;
   let loadingTimeline;
+  let chapterExitTimeline;
+  let loadingEntryTween;
+  let chapterEntryTween;
+  let chapterEntryBackdrop;
   let loadingTipPair = [];
   let openingTransitionNode;
   let openingTransitionVideo;
@@ -114,7 +125,7 @@
   let openingTransitionFinishing = false;
   let loadingRun = 0;
   const preparedVideos = new Map();
-  let effortCardCleanup = null;
+  const preparedImages = new Map();
   let gameTypeCleanup = null;
   let cameraCardCleanup = null;
   let moodCarouselCleanup = null;
@@ -496,7 +507,6 @@
       if (reducedMotion) openingVideo.pause();
       else if (openingVideo.paused) openingVideo.play()?.catch(() => {});
     }
-    if (reducedMotion) slideNode.querySelectorAll('.effort-card__video').forEach((video) => video.pause());
     if (reducedMotion) {
       fadeOutOpeningVideoAudio(.25, openingTransitionVideo);
     } else if (isLoading && openingTransitionVideo) {
@@ -615,18 +625,18 @@
     } catch { /* Loading audio is an optional enhancement. */ }
   }
 
-  function cycleLoadingTip() {
+  function cycleLoadingTip(target = loadingTipText) {
     if (loadingTipIndex >= 1) return;
     loadingTipIndex = 1;
-    const showNextTip = () => { loadingTipText.textContent = loadingTipPair[loadingTipIndex]; };
+    const showNextTip = () => { target.textContent = loadingTipPair[loadingTipIndex]; };
     if (window.gsap && !reducedMotion) {
-      window.gsap.to(loadingTipText, {
+      window.gsap.to(target, {
         autoAlpha: 0,
         y: -4,
         duration: .16,
         onComplete: () => {
           showNextTip();
-          window.gsap.fromTo(loadingTipText, { autoAlpha: 0, y: 5 }, { autoAlpha: 1, y: 0, duration: .24, ease: 'power2.out' });
+          window.gsap.fromTo(target, { autoAlpha: 0, y: 5 }, { autoAlpha: 1, y: 0, duration: .24, ease: 'power2.out' });
         }
       });
     } else showNextTip();
@@ -639,6 +649,26 @@
     }
     fetch('./assets/brand/beyond-the-game-logo.svg', { cache: 'force-cache' }).catch(() => {});
     fetch('./assets/brand/beyond-the-game-logo-white.svg', { cache: 'force-cache' }).catch(() => {});
+    prepareImage('./assets/images/chap-2.png?v=2');
+  }
+
+  function prepareImage(src) {
+    if (preparedImages.has(src)) return;
+    const image = new Image();
+    image.decoding = 'async';
+    image.src = src;
+    preparedImages.set(src, image);
+    image.decode?.().catch(() => {});
+  }
+
+  function prepareSlideImages(index) {
+    const collect = (value, key = '') => {
+      if (typeof value === 'string' && /^(image|previewImage|poster)$/i.test(key)) {
+        prepareImage(value);
+      } else if (Array.isArray(value)) value.forEach((item) => collect(item));
+      else if (value && typeof value === 'object') Object.entries(value).forEach(([name, item]) => collect(item, name));
+    };
+    collect(slides[index]);
   }
 
   function slideVideoSources(slide) {
@@ -699,7 +729,7 @@
     return video;
   }
 
-  // Keep the loading state visible briefly even when a clip is already cached.
+  // Show the loading state until the video has a frame ready to display.
   function showClipLoader(container, video, onReady = () => {}) {
     const loader = makeElement('span', 'clip-loader');
     loader.setAttribute('role', 'status');
@@ -707,27 +737,25 @@
     loader.append(makeElement('span', 'clip-loader__spinner'));
     container.append(loader);
     const controller = new AbortController();
-    let delayElapsed = false;
     let finished = false;
     const finish = () => {
-      if (finished || !delayElapsed || video.readyState < 2 || video.error) return;
+      if (finished || video.readyState < 2 || video.error) return;
       finished = true;
       controller.abort();
       loader.remove();
       onReady();
     };
-    const timer = window.setTimeout(() => { delayElapsed = true; finish(); }, 1200);
     video.addEventListener('loadeddata', finish, { signal: controller.signal });
     video.addEventListener('error', () => {
       finished = true;
-      window.clearTimeout(timer);
       controller.abort();
       loader.classList.add('clip-loader--error');
       loader.setAttribute('aria-label', 'Video unavailable');
       loader.textContent = 'VIDEO UNAVAILABLE';
     }, { signal: controller.signal });
     if (video.error) video.dispatchEvent(new Event('error'));
-    return () => { finished = true; window.clearTimeout(timer); controller.abort(); loader.remove(); };
+    else finish();
+    return () => { finished = true; controller.abort(); loader.remove(); };
   }
 
   function finishLoading() {
@@ -752,10 +780,10 @@
       experience.removeAttribute('aria-hidden');
       isLoading = false;
       gameStarted = true;
-      if (slides[current]?.number === '01') {
-        animateBodyCards([...openingCues.children]);
-        openingCues.classList.remove('opening-cues--pending');
-      }
+      openingCues.classList.remove('opening-cues--pending');
+      const startEntrance = pendingLoadingEntrance;
+      pendingLoadingEntrance = null;
+      startEntrance?.();
       backgroundMusicSuppressed = false;
       syncBackgroundMusic();
       $('slide-title').setAttribute('tabindex', '-1');
@@ -803,6 +831,10 @@
     fadeOutOpeningVideoAudio(.25, openingTransitionVideo);
     loadingTimeline?.kill();
     loadingTimeline = null;
+    loadingEntryTween?.kill();
+    loadingEntryTween = null;
+    finishOpeningChapterEntry();
+    resetChapterExit(loadingScreen, [loadingChapter, loadingScreen.querySelector('.loading-screen__center'), loadingScreen.querySelector('.loading-screen__tip')]);
     window.gsap?.killTweensOf(openingTransitionNode);
     window.gsap?.killTweensOf(chapterIntro);
     chapterIntro.hidden = true;
@@ -954,15 +986,30 @@
     const tipStart = Math.floor(Math.random() * loadingTips.length);
     loadingTipPair = [loadingTips[tipStart], loadingTips[(tipStart + 1) % loadingTips.length]];
     loadingTipText.textContent = loadingTipPair[0];
+    const showFirstChapter = slides[targetIndex]?.number === '01';
+    loadingScreen.classList.toggle('loading-screen--chapter', showFirstChapter);
+    loadingChapter.hidden = !showFirstChapter;
+    loadingScreen.setAttribute('aria-label', showFirstChapter ? 'CHAPTER 01: ALTERNATE WORLDS. LOADING.' : 'Loading');
     loadingScreen.hidden = false;
     loadingScreen.removeAttribute('aria-hidden');
     loadingScreen.focus({ preventScroll: true });
     playLoadingSound();
     loadingTipTimer = window.setTimeout(cycleLoadingTip, 2200);
     preloadExperienceAssets();
+    prepareSlideImages(targetIndex);
+    prepareSlideImages(targetIndex + 1);
     stopIntroMedia();
     disclaimerNext.blur();
-    disclaimerFlow.hidden = true;
+    const animateFirstChapter = showFirstChapter && window.gsap && !reducedMotion;
+    const showDisclaimerDuringEntry = animateFirstChapter && !disclaimerFlow.hidden;
+    if (animateFirstChapter && !showDisclaimerDuringEntry) {
+      chapterEntryBackdrop = document.createElement('div');
+      chapterEntryBackdrop.className = 'chapter-entry-backdrop';
+      chapterEntryBackdrop.setAttribute('aria-hidden', 'true');
+      $('app').append(chapterEntryBackdrop);
+    }
+    disclaimerFlow.hidden = !showDisclaimerDuringEntry;
+    disclaimerFlow.inert = true;
     disclaimerFlow.setAttribute('aria-hidden', 'true');
     launch.hidden = true;
     launch.inert = true;
@@ -977,12 +1024,26 @@
     let minimumElapsed = false;
     let openingReady = !video || reducedMotion;
     let started = false;
+    const loadingContent = [loadingChapter, loadingScreen.querySelector('.loading-screen__center'), loadingScreen.querySelector('.loading-screen__tip')];
+    if (showFirstChapter) loadingEntryTween = animateChapterEntrance(loadingScreen, loadingContent, finishOpeningChapterEntry);
+    else finishOpeningChapterEntry();
+    const leaveLoading = (next) => {
+      const complete = () => {
+        loadingScreen.hidden = true;
+        loadingScreen.setAttribute('aria-hidden', 'true');
+        resetChapterExit(loadingScreen, loadingContent);
+        loadingTimeline = null;
+        if (run === loadingRun && isLoading) next();
+      };
+      if (showFirstChapter) loadingTimeline = animateChapterExit(loadingScreen, loadingContent, complete);
+      else complete();
+    };
     const playOpening = () => {
       if (!video || reducedMotion || video.error || video.readyState < 2) {
         if (video && !reducedMotion && !video.error) {
           try { video.play()?.catch(() => {}); } catch { /* The poster remains visible. */ }
         }
-        finishLoading();
+        leaveLoading(finishLoading);
         return;
       }
       openingTransitionVideo = video;
@@ -993,10 +1054,6 @@
       openingTransitionNode.tabIndex = -1;
       $('app').append(openingTransitionNode);
       openingTransitionNode.append(video);
-      loadingScreen.hidden = true;
-      loadingScreen.setAttribute('aria-hidden', 'true');
-      openingTransitionNode.focus({ preventScroll: true });
-      $('live-message').textContent = 'Opening video is playing.';
       video.muted = true;
       video.volume = 0;
       video.loop = true;
@@ -1004,53 +1061,47 @@
         window.gsap.killTweensOf(video);
         window.gsap.set(video, { autoAlpha: 1, x: 0, clearProps: 'transform' });
       }
-      const scheduleReveal = () => {
-        if (openingVideoStarted || run !== loadingRun || !isLoading || openingTransitionVideo !== video) return;
-        openingVideoStarted = true;
+      let revealStarted = false;
+      const failOpening = () => {
+        if (revealStarted || run !== loadingRun || !isLoading) return;
+        revealStarted = true;
         window.clearTimeout(openingVideoFallbackTimer);
-        startOpeningVideoAudio(video);
-        loadingFinishTimer = window.setTimeout(finishLoading, 6000);
+        $('slide-visual').querySelector('.visual')?.append(video);
+        openingTransitionNode?.remove();
+        openingTransitionNode = null;
+        openingTransitionVideo = null;
+        leaveLoading(finishLoading);
       };
-      const failOpening = () => { if (run === loadingRun) finishLoading(); };
+      const revealOpening = () => {
+        if (revealStarted || run !== loadingRun || !isLoading || openingTransitionVideo !== video) return;
+        revealStarted = true;
+        window.clearTimeout(openingVideoFallbackTimer);
+        leaveLoading(() => {
+          openingVideoStarted = true;
+          openingTransitionNode.focus({ preventScroll: true });
+          $('live-message').textContent = 'Opening video is playing.';
+          startOpeningVideoAudio(video);
+          loadingFinishTimer = window.setTimeout(finishLoading, 6000);
+        });
+      };
+      const waitForFirstFrame = () => {
+        if (typeof video.requestVideoFrameCallback === 'function') {
+          video.requestVideoFrameCallback(revealOpening);
+          window.setTimeout(revealOpening, 1200);
+        } else revealOpening();
+      };
       openingVideoFallbackTimer = window.setTimeout(failOpening, 12000);
       try {
         const playback = video.play();
-        if (playback?.then) playback.then(scheduleReveal).catch(failOpening);
-        else scheduleReveal();
+        if (playback?.then) playback.then(waitForFirstFrame).catch(failOpening);
+        else waitForFirstFrame();
       } catch { failOpening(); }
     };
     const beginOpening = () => {
       if (started || run !== loadingRun || !isLoading || !minimumElapsed || !openingReady) return;
       started = true;
       window.clearTimeout(openingVideoFallbackTimer);
-      if (slides[current]?.number !== '01') {
-        playOpening();
-        return;
-      }
-      loadingScreen.hidden = true;
-      loadingScreen.setAttribute('aria-hidden', 'true');
-      chapterIntro.hidden = false;
-      const titleText = 'THE LONG WAIT FOR GTA VI';
-      chapterIntroTitle.textContent = reducedMotion ? titleText : '';
-      if (!reducedMotion) {
-        let typedCharacters = 0;
-        chapterIntroTypingTimer = window.setInterval(() => {
-          typedCharacters += 1;
-          chapterIntroTitle.textContent = titleText.slice(0, typedCharacters);
-          if (typedCharacters >= titleText.length) window.clearInterval(chapterIntroTypingTimer);
-        }, 65);
-      }
-      chapterIntro.focus({ preventScroll: true });
-      chapterIntroTimer = window.setTimeout(() => {
-        if (run !== loadingRun || !isLoading) return;
-        playOpening();
-        if (window.gsap && !reducedMotion) {
-          window.gsap.to(chapterIntro, { autoAlpha: 0, duration: .6, ease: 'power2.inOut', onComplete: () => {
-            chapterIntro.hidden = true;
-            window.gsap.set(chapterIntro, { clearProps: 'opacity,visibility' });
-          } });
-        } else chapterIntro.hidden = true;
-      }, 5000);
+      playOpening();
     };
     if (video && !openingReady) {
       const markReady = () => { openingReady = true; beginOpening(); };
@@ -1062,8 +1113,102 @@
     }
     // Start other media after the opening request has had a head start.
     window.setTimeout(() => { if (run === loadingRun && isLoading) prepareUpcomingVideos(current); }, 1000);
-    loadingFinishTimer = window.setTimeout(() => { minimumElapsed = true; beginOpening(); }, 3000);
+    loadingFinishTimer = window.setTimeout(() => { minimumElapsed = true; beginOpening(); }, showFirstChapter ? 10000 : 3000);
     openingVideoFallbackTimer = window.setTimeout(() => { openingReady = true; beginOpening(); }, 12000);
+  }
+
+  function resetChapterExit(screen, content) {
+    if (window.gsap) window.gsap.set([screen, ...content], { clearProps: 'opacity,visibility,transform,clipPath' });
+  }
+
+  function finishOpeningChapterEntry() {
+    chapterEntryBackdrop?.remove();
+    chapterEntryBackdrop = null;
+    disclaimerFlow.hidden = true;
+    disclaimerFlow.inert = false;
+  }
+
+  function animateChapterEntrance(screen, content, onComplete = () => {}) {
+    if (!window.gsap || reducedMotion) {
+      onComplete();
+      return null;
+    }
+    window.gsap.set(content, { autoAlpha: 0, y: 18 });
+    return window.gsap.timeline({ onComplete: () => {
+      resetChapterExit(screen, content);
+      onComplete();
+    } })
+      .fromTo(screen, { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 1, ease: 'power4.inOut' }, 0)
+      .to(content, { autoAlpha: 1, y: 0, duration: .55, stagger: .08, ease: 'power3.out' }, .35);
+  }
+
+  function animateChapterExit(screen, content, onComplete) {
+    if (!window.gsap || reducedMotion) {
+      onComplete();
+      return null;
+    }
+    return window.gsap.timeline({ onComplete })
+      .to(content, { autoAlpha: 0, y: -18, duration: .38, stagger: .06, ease: 'power2.in' }, 0)
+      .to(screen, { clipPath: 'inset(0 100% 0 0)', duration: 1, ease: 'power4.inOut' }, .15);
+  }
+
+  function showChapterIntro(label, title) {
+    window.clearInterval(chapterIntroTypingTimer);
+    chapterIntroLabel.textContent = label;
+    chapterIntroTitle.setAttribute('aria-label', title);
+    chapterIntroTitle.textContent = title;
+    loadingTipIndex = 0;
+    const tipStart = Math.floor(Math.random() * loadingTips.length);
+    loadingTipPair = [loadingTips[tipStart], loadingTips[(tipStart + 1) % loadingTips.length]];
+    chapterTipText.textContent = loadingTipPair[0];
+    chapterIntro.hidden = false;
+    chapterEntryTween = animateChapterEntrance(chapterIntro, chapterIntroContent);
+    loadingTipTimer = window.setTimeout(() => cycleLoadingTip(chapterTipText), 2200);
+    chapterIntro.focus({ preventScroll: true });
+  }
+
+  function clearChapterTransition() {
+    if (!chapterTransitionActive) return;
+    chapterTransitionActive = false;
+    window.clearTimeout(chapterIntroTimer);
+    window.clearTimeout(loadingTipTimer);
+    window.clearInterval(chapterIntroTypingTimer);
+    chapterExitTimeline?.kill();
+    chapterExitTimeline = null;
+    chapterEntryTween?.kill();
+    chapterEntryTween = null;
+    window.gsap?.killTweensOf(chapterIntro);
+    window.gsap?.killTweensOf(chapterTipText);
+    chapterIntro.hidden = true;
+    resetChapterExit(chapterIntro, [...chapterIntroContent, chapterTipText]);
+    experience.inert = false;
+  }
+
+  function finishChapterTransition() {
+    if (!chapterTransitionActive) return;
+    if (current !== 7) render(7, false, false, true);
+    clearChapterTransition();
+    const startEntrance = pendingLoadingEntrance;
+    pendingLoadingEntrance = null;
+    startEntrance?.();
+    $('next-slide').focus({ preventScroll: true });
+  }
+
+  function startChapterTransition() {
+    chapterTransitionActive = true;
+    clearRevealTimer();
+    slideNode.querySelectorAll('video').forEach((video) => video.pause());
+    experience.inert = true;
+    showChapterIntro('CHAPTER 02', 'PSYCHOLOGY AT PLAY');
+    prepareUpcomingVideos(7);
+    prepareSlideImages(7);
+    prepareSlideImages(8);
+    chapterIntroTimer = window.setTimeout(() => {
+      if (window.gsap && !reducedMotion) {
+        render(7, false, false, true, .6);
+        chapterExitTimeline = animateChapterExit(chapterIntro, chapterIntroContent, finishChapterTransition);
+      } else finishChapterTransition();
+    }, 10000);
   }
 
   function buildChapterMenu() {
@@ -1176,8 +1321,11 @@
       .to(chevron, { rotation: 0, duration: .18, ease: 'power2.inOut' }, 0);
   }
 
-  function render(index, launchBeat = false, deferMetricCounters = false) {
+  function render(index, launchBeat = false, deferMetricCounters = false, preserveChapterTransition = false, entranceDelay = 0) {
     if (!slides.length) return;
+    if (!preserveChapterTransition) clearChapterTransition();
+    pendingLoadingEntrance = null;
+    const deferLoadingEntrance = isLoading || (chapterTransitionActive && preserveChapterTransition);
     clearRevealTimer();
     const previous = slides[current];
     const nextIndex = Math.max(0, Math.min(slides.length - 1, index));
@@ -1190,6 +1338,14 @@
     const wasOpeningSlide = slideNode.classList.contains('slide--opening');
     if (window.gsap) {
       window.gsap.killTweensOf(slideNode);
+      window.gsap.killTweensOf(slideEntranceTargets);
+      if (slideEntranceTargets.length) window.gsap.set(slideEntranceTargets, { clearProps: 'opacity,visibility,transform,transition' });
+      slideEntranceTargets = [];
+      if (previous?.visual?.type === 'game-ux' || previous?.visual?.type === 'mood-carousel') {
+        const entranceTargets = slideNode.querySelectorAll('#slide-title, #content-notice, .game-ux__lead, .game-ux__play, .game-ux__points-heading, .game-ux__points > li, .mood-gallery__card');
+        window.gsap.killTweensOf(entranceTargets);
+        window.gsap.set(entranceTargets, { clearProps: 'opacity,visibility,transform,transition' });
+      }
       if (wasOpeningSlide) {
         const openingTargets = slideNode.querySelectorAll('.opening-video, .slide__copy > *, .slide__body > *');
         window.gsap.killTweensOf(openingTargets);
@@ -1262,37 +1418,54 @@
     }));
     openingCues.hidden = promptCues.length === 0;
     openingCues.classList.toggle('opening-cues--pending', item.number === '01' && isLoading);
-    drawVisual(item.visual || {}, deferMetricCounters);
+    const startVisualAnimations = drawVisual(item.visual || {}, deferMetricCounters, deferLoadingEntrance);
     if (!isLoading) prepareUpcomingVideos(current);
-    if (item.number === '01' && !isLoading) animateBodyCards([...openingCues.children]);
-    if (item.number !== '01' && window.gsap && !reducedMotion && !body.hidden && getComputedStyle(body).display !== 'none') {
-      window.gsap.fromTo([...body.children], { opacity: 0, y: 12 }, {
-        opacity: 1, y: 0, duration: .75, delay: .26, stagger: .2, ease: 'power2.out', clearProps: 'transform,opacity'
-      });
-    }
     if (changed && previous?.number === '01') fadeOutOpeningVideoAudio(.25, slideNode.querySelector('.opening-video'));
-    const chapterChanged = previous && previous.chapter !== item.chapter;
-    const duration = launchBeat ? .4 : chapterChanged ? .38 : .28;
-    const direction = chapterChanged ? 20 : 10;
-    if (item.number === '01' && window.gsap && !reducedMotion) {
+    if (window.gsap && !reducedMotion) {
+      const type = item.visual?.type;
+      const visualTargets = {
+        'opening-video': ['.opening-video'],
+        'launch-showcase': ['.launch-showcase__game', '.launch-showcase__media', '.launch-showcase__caveat', '.launch-showcase__budget-note'],
+        metrics: ['.metric-card', '.visual__fine'],
+        'effort-cards': ['.effort-card'],
+        'camera-cards': ['.camera-views__list .camera-card', '.camera-views__preview'],
+        'mood-carousel': ['.mood-gallery__card'],
+        'game-ux': ['.game-ux__points-heading', '.game-ux__points > li']
+      };
       const entranceElements = [
-        $('slide-visual').querySelector('.opening-video'),
-        contentNotice.hidden ? null : contentNotice,
+        ...(type === 'opening-video' && !deferLoadingEntrance ? slideNode.querySelectorAll('.opening-video') : []),
         $('slide-title'),
-        ...body.children,
-        openingCues.hidden || isLoading ? null : openingCues
+        ...(!body.hidden && getComputedStyle(body).display !== 'none' ? body.children : []),
+        slideNode.querySelector('.game-ux__lead'),
+        slideNode.querySelector('.game-ux__play'),
+        contentNotice.hidden ? null : contentNotice,
+        ...(!openingCues.hidden ? openingCues.children : []),
+        ...(type !== 'opening-video' ? (visualTargets[type] || []).flatMap((selector) => [...slideNode.querySelectorAll(selector)]) : [])
       ].filter(Boolean);
       window.gsap.set(slideNode, { autoAlpha: 1, x: 0, y: 0, clearProps: 'transform' });
-      window.gsap.fromTo(entranceElements, { autoAlpha: 0, x: -28 }, {
-        autoAlpha: 1, x: 0, duration: .5, stagger: .22, ease: 'power2.out', clearProps: 'transform'
-      });
+      if (deferLoadingEntrance) {
+        window.gsap.set(entranceElements, { autoAlpha: 0, y: -18 });
+        slideEntranceTargets = entranceElements;
+        pendingLoadingEntrance = () => {
+          startVisualAnimations?.();
+          animateSlideEntrance(entranceElements);
+          if (item.visual?.type === 'launch-sequence' && !isGtaTransitioning) scheduleRevealAdvance();
+        };
+      } else if (deferMetricCounters && type === 'launch-showcase') {
+        window.gsap.set(entranceElements, { autoAlpha: 0, y: -18 });
+        slideEntranceTargets = entranceElements;
+        const startMetrics = pendingMetricEntrance;
+        pendingMetricEntrance = () => { startMetrics?.(); animateSlideEntrance(entranceElements); };
+      } else animateSlideEntrance(entranceElements, entranceDelay);
     } else {
-      setMotion(slideNode, { autoAlpha: 0, x: reducedMotion ? 0 : direction, y: 5 }, {
-        autoAlpha: 1, x: 0, y: 0, duration, ease: 'power2.out', clearProps: 'transform'
-      });
+      setMotion(slideNode, { autoAlpha: 0 }, { autoAlpha: 1, duration: launchBeat ? .4 : .28, ease: 'power2.out', clearProps: 'transform' });
+      if (deferLoadingEntrance) pendingLoadingEntrance = () => {
+        startVisualAnimations?.();
+        if (item.visual?.type === 'launch-sequence' && !isGtaTransitioning) scheduleRevealAdvance();
+      };
     }
     stage.setAttribute('aria-label', `${item.number ? `Slide ${item.number}` : 'Standalone moment'}, ${current + 1} of ${slides.length}: ${item.title}`);
-    if (item.visual?.type === 'launch-sequence' && !isGtaTransitioning) scheduleRevealAdvance();
+    if (!deferLoadingEntrance && item.visual?.type === 'launch-sequence' && !isGtaTransitioning) scheduleRevealAdvance();
   }
 
   function makeElement(tag, className, text) {
@@ -1300,6 +1473,17 @@
     if (className) element.className = className;
     if (text !== undefined) element.textContent = text;
     return element;
+  }
+
+  function animateSlideEntrance(elements, delay = 0) {
+    if (!window.gsap || reducedMotion || !elements.length) return;
+    slideEntranceTargets = elements;
+    const transitionCards = elements.filter((element) => element.matches('.mood-gallery__card, .effort-card, .camera-card'));
+    if (transitionCards.length) window.gsap.set(transitionCards, { transition: 'none' });
+    window.gsap.fromTo(elements, { autoAlpha: 0, y: -18 }, {
+      autoAlpha: 1, y: 0, duration: .5, delay, stagger: .12, ease: 'power2.out', clearProps: 'opacity,visibility,transform',
+      onComplete: () => { if (transitionCards.length) window.gsap.set(transitionCards, { clearProps: 'transition' }); }
+    });
   }
 
   function makeMaterialIcon(name, className = 'material-icon') {
@@ -1320,10 +1504,8 @@
     return anchor;
   }
 
-  function drawVisual(visual, deferMetricCounters = false) {
+  function drawVisual(visual, deferMetricCounters = false, deferLoadingEntrance = false) {
     const slot = $('slide-visual');
-    effortCardCleanup?.();
-    effortCardCleanup = null;
     gameTypeCleanup?.();
     gameTypeCleanup = null;
     cameraCardCleanup?.();
@@ -1390,12 +1572,10 @@
         const cards = makeElement('div', 'metrics-grid');
         visual.cards.forEach((card) => {
           const item = makeElement('div', 'metric-card');
-          item.append(makeElement('div', 'metric-card__top', card.top));
+          item.append(makeElement('div', 'metric-card__label', card.label));
           const value = makeElement('div', 'metric-card__value', card.value);
           addCounter(value, card.value, counters);
           item.append(value);
-          item.append(makeElement('div', 'metric-card__label', card.label));
-          item.append(makeElement('div', 'metric-card__detail', card.detail));
           cards.append(item);
           metricCards.push(item);
         });
@@ -1502,7 +1682,7 @@
         media.setAttribute('aria-label', 'GTA VI gameplay video');
         const frame = makeElement('div', 'launch-showcase__video-frame');
         const video = takePreparedVideo(visual.video.source, 'launch-showcase__video');
-        video.autoplay = !reducedMotion;
+        video.autoplay = !deferLoadingEntrance && !reducedMotion;
         video.muted = true;
         video.defaultMuted = true;
         video.loop = true;
@@ -1523,22 +1703,12 @@
         break;
       case 'effort-cards': {
         visual.cards.forEach((entry) => {
-          const card = makeElement('button', 'effort-card');
-          card.type = 'button';
-          card.setAttribute('aria-pressed', 'false');
-
+          const card = makeElement('article', 'effort-card');
           const frame = makeElement('span', 'effort-card__frame');
-          const video = takePreparedVideo(entry.video, 'effort-card__video');
-          video.muted = true;
-          video.defaultMuted = true;
-          video.loop = true;
-          video.autoplay = false;
-          video.playsInline = true;
-          video.preload = 'auto';
-          video.poster = entry.poster;
-          video.setAttribute('aria-hidden', 'true');
-          frame.append(video);
-          showClipLoader(frame, video);
+          const image = makeElement('img', 'effort-card__image');
+          image.src = entry.image;
+          image.alt = '';
+          frame.append(image);
 
           const copy = makeElement('span', 'effort-card__copy');
           copy.append(
@@ -1621,12 +1791,16 @@
           if (video) section.append(video);
           section.append(copy);
           if (visual.backdrop) {
-            const play = makeElement('button', 'button button--primary game-ux__play');
-            play.type = 'button';
-            play.setAttribute('aria-label', `Play ${example.game} gameplay fullscreen`);
+            const play = makeElement(example.externalVideo ? 'a' : 'button', 'button button--primary game-ux__play');
+            if (example.externalVideo) {
+              play.href = example.externalVideo;
+              play.target = '_blank';
+              play.rel = 'noopener noreferrer';
+            } else play.type = 'button';
+            play.setAttribute('aria-label', example.externalVideo ? `Watch ${example.game} gameplay on YouTube` : `Play ${example.game} gameplay fullscreen`);
             const playIcon = makeElement('span', 'game-ux__play-icon');
             playIcon.append(makeMaterialIcon('play_arrow'));
-            play.append(playIcon, makeElement('span', 'game-ux__play-label', 'WATCH EXAMPLE'));
+            play.append(playIcon, makeElement('span', 'game-ux__play-label', example.externalVideo ? 'WATCH ON YOUTUBE' : 'WATCH EXAMPLE'));
             slideNode.querySelector('.game-ux__intro').append(play);
           }
           root.append(section);
@@ -1763,21 +1937,24 @@
         root.append(heading('BEYOND THE GAME'));
     }
     slot.append(root);
-    if (visual.type === 'effort-cards') effortCardCleanup = bindEffortCardPreviews(root);
     if (visual.type === 'game-type-cards') gameTypeCleanup = bindGameTypeCards(root, visual.cards);
     if (visual.type === 'camera-cards') cameraCardCleanup = bindCameraCards(root, visual.cards);
     if (visual.type === 'mood-carousel') moodCarouselCleanup = bindMoodCarousel(root, visual.games);
     if (visual.type === 'game-ux' && visual.backdrop) gameUxCleanup = bindGameUxBackdrop(root, visual.examples[0]);
-    if (visual.type === 'launch-showcase' && !reducedMotion) {
-      slot.querySelectorAll('.launch-showcase__video').forEach((video) => video.play()?.catch(() => {}));
-    }
     if (isLaunchSequence) renderLaunchSequenceContent(root, visual, revealStep, false);
-    if (visual.type === 'launch-showcase') animateShowcaseKpis(root, showcaseKpis, deferMetricCounters);
-    else if (visual.revealStyle === 'stacked') animateStackedMetrics(metricCards, counters);
-    else {
-      animateMetrics(counters, metricCards, deferMetricCounters, visual.revealStagger);
-      animateVisualBody(root, visual.type);
-    }
+    const startVisualAnimations = () => {
+      if (visual.type === 'launch-showcase' && !reducedMotion) {
+        slot.querySelectorAll('.launch-showcase__video').forEach((video) => video.play()?.catch(() => {}));
+      }
+      if (visual.type === 'launch-showcase') animateShowcaseKpis(root, showcaseKpis, deferMetricCounters);
+      else if (visual.revealStyle === 'stacked') animateStackedMetrics(metricCards, counters);
+      else {
+        animateMetrics(counters, metricCards, deferMetricCounters, visual.revealStagger);
+        animateVisualBody(root, visual.type, visual);
+      }
+    };
+    if (deferLoadingEntrance) return startVisualAnimations;
+    startVisualAnimations();
   }
 
   function bindGameUxBackdrop(root, example) {
@@ -1789,6 +1966,10 @@
       poster.alt = '';
       backdrop.classList.add('has-poster');
       backdrop.append(poster);
+    }
+    if (example.externalVideo) {
+      experience.prepend(backdrop);
+      return () => backdrop.remove();
     }
     const backgroundVideo = takePreparedVideo(example.video, 'game-ux-backdrop__video');
     backgroundVideo.preload = 'auto';
@@ -1895,10 +2076,10 @@
       dialog.showModal();
       closeButton.focus();
       cancelPlayerLoading?.();
+      player.load();
       cancelPlayerLoading = showClipLoader(dialog, player, () => {
         if (dialog.open) player.play()?.catch(() => { status.textContent = 'PRESS PLAY'; updatePlayback(); });
       });
-      player.load();
     });
     closeButton.addEventListener('click', () => dialog.close());
     playback.addEventListener('click', togglePlayback);
@@ -1938,92 +2119,6 @@
     };
   }
 
-  function bindEffortCardPreviews(root) {
-    const cards = [...root.querySelectorAll('.effort-card')];
-    let hoveredCard = null;
-    let focusedCard = null;
-    let tappedCard = null;
-    let inputMode = 'pointer';
-
-    const update = () => {
-      const activeCard = hoveredCard || focusedCard || tappedCard;
-      root.dataset.hasActive = String(Boolean(activeCard));
-      cards.forEach((card) => {
-        const active = card === activeCard;
-        const video = card.querySelector('.effort-card__video');
-        card.dataset.active = String(active);
-        card.setAttribute('aria-pressed', String(active));
-        if (active && !reducedMotion) {
-          if (video.paused) video.play()?.catch(() => {});
-        } else if (!video.paused) {
-          video.pause();
-        }
-      });
-    };
-
-    const listeners = [];
-    const listen = (target, type, handler, options) => {
-      target.addEventListener(type, handler, options);
-      listeners.push(() => target.removeEventListener(type, handler, options));
-    };
-
-    cards.forEach((card) => {
-      listen(card, 'pointerenter', (event) => {
-        if (event.pointerType === 'touch') return;
-        hoveredCard = card;
-        update();
-      });
-      listen(card, 'pointerleave', (event) => {
-        if (event.pointerType === 'touch') return;
-        if (hoveredCard === card) hoveredCard = null;
-        update();
-      });
-      listen(card, 'focusin', () => {
-        if (inputMode === 'keyboard') focusedCard = card;
-        update();
-      });
-      listen(card, 'focusout', (event) => {
-        if (focusedCard !== card) return;
-        const nextCard = event.relatedTarget?.closest?.('.effort-card');
-        focusedCard = cards.includes(nextCard) ? nextCard : null;
-        update();
-      });
-    });
-
-    const onKeydown = (event) => {
-      if (event.key === 'Tab') inputMode = 'keyboard';
-    };
-    const onPointerdown = (event) => {
-      const card = event.target.closest?.('.effort-card');
-      inputMode = event.pointerType === 'touch' ? 'touch' : 'pointer';
-      if (event.pointerType === 'touch') {
-        if (!card) tappedCard = null;
-      } else {
-        tappedCard = null;
-      }
-      update();
-    };
-    const onClick = (event) => {
-      const card = event.target.closest?.('.effort-card');
-      if (!cards.includes(card)) return;
-      if (inputMode === 'touch') {
-        tappedCard = tappedCard === card ? null : card;
-        if (!tappedCard && document.activeElement === card) card.blur();
-      } else if (event.detail === 0) {
-        focusedCard = card;
-      }
-      update();
-    };
-    listen(document, 'keydown', onKeydown, true);
-    listen(document, 'pointerdown', onPointerdown, true);
-    listen(root, 'click', onClick);
-
-    return () => {
-      listeners.forEach((remove) => remove());
-      cards.forEach((card) => card.querySelector('.effort-card__video').pause());
-    };
-  }
-
   function makeCameraPoster(entry, index = 0) {
     const poster = makeElement('span', `camera-poster camera-poster--${entry.id}`);
     poster.setAttribute('aria-hidden', 'true');
@@ -2040,11 +2135,56 @@
   function bindCameraCards(root, entries) {
     const cards = [...root.querySelectorAll('.camera-card')];
     const preview = root.querySelector('.camera-views__preview');
+    const ambient = makeElement('div', 'camera-ambient');
+    const canvas = makeElement('canvas', 'camera-ambient__canvas');
+    ambient.setAttribute('aria-hidden', 'true');
+    ambient.append(canvas);
+    experience.prepend(ambient);
+    const context = canvas.getContext('2d');
     const listeners = [];
     let activeEntry = null;
     let cancelLoading = null;
+    let stopAmbient = () => {};
+    const followVideo = (video) => {
+      let frame = 0;
+      let lastDraw = 0;
+      const draw = () => {
+        if (!context || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
+        const width = 320;
+        const height = Math.max(1, Math.round(width * video.videoHeight / video.videoWidth));
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+        context.drawImage(video, 0, 0, width, height);
+        ambient.classList.add('is-ready');
+      };
+      const tick = (time) => {
+        if (video.paused || video.ended) { frame = 0; return; }
+        if (time - lastDraw >= 80) { draw(); lastDraw = time; }
+        frame = requestAnimationFrame(tick);
+      };
+      const start = () => { if (!frame) frame = requestAnimationFrame(tick); };
+      const stop = () => { cancelAnimationFrame(frame); frame = 0; };
+      video.addEventListener('loadeddata', draw);
+      video.addEventListener('seeked', draw);
+      video.addEventListener('play', start);
+      video.addEventListener('pause', stop);
+      draw();
+      if (!video.paused) start();
+      return () => {
+        stop();
+        video.removeEventListener('loadeddata', draw);
+        video.removeEventListener('seeked', draw);
+        video.removeEventListener('play', start);
+        video.removeEventListener('pause', stop);
+      };
+    };
     const show = (index, selected = false) => {
       const entry = entries[index];
+      stopAmbient();
+      ambient.classList.remove('is-ready');
+      context?.clearRect(0, 0, canvas.width, canvas.height);
       const previousVideo = preview.querySelector('video');
       if (previousVideo) {
         previousVideo.pause();
@@ -2064,6 +2204,7 @@
         video.playsInline = true;
         video.setAttribute('aria-hidden', 'true');
         preview.append(video);
+        stopAmbient = followVideo(video);
         video.preload = 'auto';
         cancelLoading = showClipLoader(preview, video, () => {
           video.classList.add('is-ready');
@@ -2083,7 +2224,9 @@
     return () => {
       listeners.forEach((remove) => remove());
       cancelLoading?.();
+      stopAmbient();
       preview.querySelector('video')?.pause();
+      ambient.remove();
     };
   }
 
@@ -2231,37 +2374,38 @@
       const poll = makeElement('section', 'mood-carousel__poll mood-player__poll');
       poll.hidden = true;
       poll.setAttribute('aria-label', `Mood question for ${game.title}`);
+      const questionTitle = makeElement('h3', 'mood-carousel__question-title', 'Which emotions did this clip make you feel?');
+      questionTitle.tabIndex = -1;
       poll.append(
         makeElement('span', 'mood-carousel__poll-kicker', 'YOUR IMPRESSION'),
-        makeElement('h3', 'mood-carousel__question-title', 'Which emotion did this clip make you feel most?'),
-        makeElement('p', 'mood-carousel__poll-hint', 'No right answer. Pick the emotion you felt most.')
+        questionTitle,
+        makeElement('p', 'mood-carousel__poll-hint', 'Tap each emotion you felt. Each tap adds a vote.')
       );
       const choices = makeElement('div', 'mood-carousel__choices');
       choices.setAttribute('role', 'group');
-      choices.setAttribute('aria-label', 'Choose the emotion you felt most');
+      choices.setAttribute('aria-label', 'Vote for any emotions you felt');
       ['JOY', 'FEAR', 'CURIOSITY', 'EXCITEMENT'].forEach((label, choiceIndex) => {
         const choice = makeElement('button', 'mood-carousel__choice');
         choice.type = 'button';
-        choice.setAttribute('aria-pressed', 'false');
-        choice.append(makeElement('span', 'mood-carousel__choice-letter', String.fromCharCode(65 + choiceIndex)), makeElement('span', 'mood-carousel__choice-label', label));
+        let votes = 0;
+        const count = makeElement('span', 'mood-carousel__choice-count', '0');
+        count.setAttribute('aria-hidden', 'true');
+        choice.setAttribute('aria-label', `${label}, 0 votes`);
+        choice.append(makeElement('span', 'mood-carousel__choice-letter', String.fromCharCode(65 + choiceIndex)), makeElement('span', 'mood-carousel__choice-label', label), count);
         choice.addEventListener('click', () => {
-          choices.querySelectorAll('button').forEach((item) => { item.setAttribute('aria-pressed', String(item === choice)); item.disabled = true; });
-          status.hidden = false;
-          status.textContent = 'VOTE LOCKED / ' + label;
-          returnButton.hidden = false;
-          skipVote.hidden = true;
+          votes += 1;
+          count.textContent = String(votes);
+          choice.classList.add('is-voted');
+          choice.style.setProperty('--vote-strength', String(Math.min(.08 + votes * .08, .64)));
+          choice.setAttribute('aria-label', `${label}, ${votes} ${votes === 1 ? 'vote' : 'votes'}`);
+          status.textContent = `${label}: ${votes} ${votes === 1 ? 'VOTE' : 'VOTES'}`;
         });
         choices.append(choice);
       });
-      const status = makeElement('p', 'mood-carousel__vote-status');
-      status.hidden = true;
+      const status = makeElement('p', 'live-message');
+      status.setAttribute('role', 'status');
       status.setAttribute('aria-live', 'polite');
-      const skipVote = makeElement('button', 'mood-carousel__skip-vote', 'SKIP THIS VOTE');
-      skipVote.type = 'button';
-      const returnButton = makeElement('button', 'mood-carousel__next-step', 'BACK TO GAMES');
-      returnButton.type = 'button';
-      returnButton.hidden = true;
-      poll.append(choices, status, skipVote, returnButton);
+      poll.append(choices, status);
       stage.append(media, poll);
       overlay.append(toolbar, stage);
       overlay.append(controls);
@@ -2270,8 +2414,6 @@
         if (['ArrowLeft', 'ArrowRight', ' ', 'Home', 'End'].includes(event.key)) event.stopPropagation();
       });
       closeButton.addEventListener('click', () => close());
-      returnButton.addEventListener('click', () => close());
-      skipVote.addEventListener('click', () => close());
       let transitioning = false;
       const scheduleControlsHide = () => {
         clearTimeout(controlsTimer);
@@ -2388,7 +2530,8 @@
           media.hidden = true;
           poll.hidden = false;
           poll.classList.add('is-entering');
-          $('live-message').textContent = `Mood question for ${game.title}. Which emotion did this clip make you feel most?`;
+          $('live-message').textContent = `Mood question for ${game.title}. Which emotions did this clip make you feel?`;
+          questionTitle.focus({ preventScroll: true });
         }, reducedMotion ? 0 : 420);
       };
       skip.addEventListener('click', showQuestion);
@@ -2987,9 +3130,9 @@
   }
 
   function addCounter(element, text, counters) {
-    const match = String(text).match(/^([>~]*\$?)([\d,]+(?:\.\d+)?)([KMB]?)$/i);
+    const match = String(text).match(/^(About |[>~]*\$?)([\d,]+(?:\.\d+)?)([KMB]| million| billion)?$/i);
     if (!match || reducedMotion || !window.gsap) return;
-    const [, prefix, rawNumber, suffix] = match;
+    const [, prefix, rawNumber, suffix = ''] = match;
     const decimals = rawNumber.split('.')[1]?.length || 0;
     const target = Number(rawNumber.replaceAll(',', ''));
     const increment = 1 / (10 ** decimals);
@@ -3016,7 +3159,7 @@
     });
   }
 
-  function animateVisualBody(root, type) {
+  function animateVisualBody(root, type, visual) {
     if (!window.gsap || reducedMotion) return;
     let cards;
     switch (type) {
@@ -3024,25 +3167,19 @@
       case 'launch-sequence':
         return;
       case 'effort-cards':
-        cards = [...root.querySelectorAll('.effort-card')];
-        break;
+        return;
       case 'game-type-cards':
         cards = [...root.querySelectorAll('.game-type-card')];
         break;
       case 'camera-cards':
-        cards = [...root.querySelectorAll('.camera-views__list .camera-card')];
-        if (cards.length) {
-          window.gsap.fromTo(cards,
-            { autoAlpha: 0, x: -12, y: 8 },
-            { autoAlpha: 1, x: 0, y: 0, duration: .36, stagger: .06, ease: 'power2.out', clearProps: 'transform,opacity,visibility' }
-          );
-        }
         return;
       case 'mood-carousel':
-        cards = [...root.querySelectorAll('.mood-gallery__card')];
-        break;
+        return;
       case 'game-ux':
-        cards = [...root.querySelectorAll('.game-ux__example')];
+        if (visual.backdrop) return;
+        cards = visual.pointsEntrance
+          ? [...root.querySelectorAll('.game-ux__points > li')]
+          : [...root.querySelectorAll('.game-ux__example')];
         break;
       default:
         cards = [...root.children].filter((element) => !element.hidden);
@@ -3053,23 +3190,11 @@
   function animateShowcaseKpis(root, kpis, deferEntrance = false) {
     if (!window.gsap || reducedMotion) return;
     const [firstCard, secondCard] = root.querySelectorAll('.launch-showcase__game');
-    const videoCard = root.querySelector('.launch-showcase__media');
-    const followingCards = [secondCard, videoCard].filter(Boolean);
-    window.gsap.set(followingCards, { opacity: 0 });
     window.gsap.set(kpis.map((kpi) => kpi.row), { autoAlpha: 0, y: 16 });
     const startEntrance = () => {
       pendingMetricEntrance = null;
       root.querySelector('.launch-showcase__video')?.play()?.catch(() => {});
-      const origin = firstCard.getBoundingClientRect();
       const timeline = window.gsap.timeline();
-      followingCards.forEach((card, index) => {
-        const destination = card.getBoundingClientRect();
-        timeline.fromTo(card,
-          { x: origin.left - destination.left, y: origin.top - destination.top, opacity: 0 },
-          { x: 0, y: 0, opacity: 1, duration: .75, ease: 'power2.out', clearProps: 'transform' },
-          .06 + index * .2
-        );
-      });
       const cardKpiCounts = new Map();
       kpis.forEach(({ row, value, text }) => {
         const card = row.closest('.launch-showcase__game');
@@ -3094,18 +3219,7 @@
 
   function animateStackedMetrics(cards, counters) {
     if (!window.gsap || reducedMotion || !cards.length) return;
-    const origin = cards[0].getBoundingClientRect();
     const timeline = window.gsap.timeline();
-    cards.forEach((card, index) => {
-      window.gsap.set(card, { zIndex: cards.length - index });
-      if (index === 0) return;
-      const destination = card.getBoundingClientRect();
-      timeline.fromTo(card,
-        { x: origin.left - destination.left, y: origin.top - destination.top, opacity: 0 },
-        { x: 0, y: 0, opacity: 1, duration: .75, ease: 'power2.out', clearProps: 'transform' },
-        .06 + (index - 1) * .2
-      );
-    });
     counters.forEach((counter) => {
       const cardIndex = cards.indexOf(counter.element.closest('.metric-card'));
       const start = cardIndex === 0 ? .08 : .43 + (cardIndex - 1) * .2;
@@ -3251,7 +3365,6 @@
     const showClip = () => {
       if (!isGtaTransitioning) return;
       gtaTransitionCovered = true;
-      render(1, true, true);
       if (gtaTransitionFailed || gtaIntroVideo.error) {
         finishGtaClipTransition();
         return;
@@ -3289,6 +3402,7 @@
     gtaIntroVideo.pause();
 
     const revealSlideTwo = () => {
+      render(1, true, true);
       const finish = () => {
         gtaTransition.hidden = true;
         gtaTransition.style.clipPath = '';
@@ -3507,7 +3621,7 @@
       gtaTransitionCaption.style.opacity = '';
       gtaTransitionCaption.style.transform = '';
       gtaIntroVideo.pause();
-      gtaIntroSource.src = './assets/video/optimized/gta6-intro.mp4';
+      gtaIntroSource.src = './assets/video/optimized/gta6-intro-v3.mp4';
       gtaIntroVideo.load();
       gtaIntroVideo.style.opacity = '';
       gtaIntroVideo.volume = 1;
@@ -3610,7 +3724,7 @@
   }
 
   function move(delta, userButton = false, skipVideo = false) {
-    if (isGtaTransitioning) return;
+    if (isGtaTransitioning || chapterTransitionActive) return;
     const before = current;
     if (skipVideo) slideNode.querySelectorAll('video').forEach((video) => video.pause());
     if (skipVideo && delta > 0 && current === 0 && slides[current]?.number === '01') backgroundMusicSuppressed = false;
@@ -3625,12 +3739,18 @@
       return;
     }
     if (advanceReveal(delta, userButton)) return;
+    if (!skipVideo && delta > 0 && current === 6) {
+      startChapterTransition();
+      if (userButton) tick();
+      return;
+    }
     render(current + delta);
     if (userButton && before !== current) tick();
   }
 
   function skipAhead() {
     if (settingsPanel.open || (!experience.hidden && helpOpen)) return false;
+    if (chapterTransitionActive) { finishChapterTransition(); return true; }
     if (showcaseSequenceActive) return skipShowcaseSequence();
     if (isGtaTransitioning) return skipGtaClipTransition();
     if (isLoading || !disclaimerFlow.hidden || !launch.hidden) {
@@ -3646,6 +3766,7 @@
 
   function showIntroScreen(updateUrl = false, userAction = false) {
     if (isLoading || isGtaTransitioning) return false;
+    clearChapterTransition();
     if (!launch.hidden && experience.hidden && disclaimerFlow.hidden) {
       if (updateUrl) syncIntroUrl('replace');
       return true;
@@ -3746,6 +3867,13 @@
       event.preventDefault();
       return;
     }
+    if (!disclaimerFlow.hidden) {
+      if (event.key === 'Enter' && !event.repeat && !editableTarget) {
+        event.preventDefault();
+        advanceDisclaimer();
+      }
+      return;
+    }
     if (!launch.hidden) {
       if (event.isTrusted && !event.target.closest?.('#new-game')) startIntroMedia();
       if (event.key === 'Escape' && settingsPanel.open) {
@@ -3760,7 +3888,7 @@
       if (event.key === '?') event.preventDefault();
       return;
     }
-    if (!disclaimerFlow.hidden || isLoading || isGtaTransitioning) return;
+    if (!disclaimerFlow.hidden || isLoading || isGtaTransitioning || chapterTransitionActive) return;
     if (event.key === 'Escape') {
       if (chapterDropdownOpen) setChapterDropdownOpen(false, true);
       else if (helpOpen) toggleHelp(false);
@@ -3850,6 +3978,7 @@
   });
 
   function restoreSlideFromUrl() {
+    clearChapterTransition();
     if (isIntroUrl()) {
       showIntroScreen();
       return;

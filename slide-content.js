@@ -2,7 +2,7 @@
 // script order are generated from Final.md by scripts/build.mjs.
 export const slideContent = {
   "01": {
-    section: "OPENING",
+    section: "CHAPTER 01 · ALTERNATE WORLDS",
     body: ["Why do you remember it?"],
     promptCues: [
       { label: "A WORLD", image: "./assets/images/cues/world.webp" },
@@ -13,7 +13,7 @@ export const slideContent = {
     visual: { type: "opening-video", alt: "A looping clip from Super Mario Bros." }
   },
   "02": {
-    section: "CHAPTER 01 · THE LONG WAIT FOR GTA VI",
+    section: "CHAPTER 01 · ALTERNATE WORLDS",
     body: [],
     citations: ["GTA launch and production estimates", "Miami-Dade promotion"],
     visual: {
@@ -46,19 +46,20 @@ export const slideContent = {
     }
   },
   "03": {
-    section: "CHAPTER 02 · THE SCALE",
-    body: ["A global audience—and a substantial U.S. contribution."],
+    section: "CHAPTER 01 · ALTERNATE WORLDS",
+    body: [],
     visual: {
-      type: "metrics", revealStyle: "stacked", alt: "The global games market and player forecast, U.S. jobs and economic contribution, and peak viewers for the 2025 League of Legends World Championship final.",
+      type: "metrics", revealStyle: "stacked", alt: "Global game revenue in 2025, global gaming accessory spending forecast for 2025, PUBG's peak player count on Steam, and peak viewership for the 2025 League of Legends World Championship final.",
       cards: [
-        { top: "GLOBAL · 2026 FORECAST", value: "$213.9B", label: "GAMES MARKET", detail: "3.7B estimated players" },
-        { top: "UNITED STATES · 2025", value: "~250K", label: "JOBS SUPPORTED", detail: "$65.5B added to the U.S. economy" },
-        { top: "ESPORTS · 2025 WORLDS FINAL", value: "6.75M", label: "PEAK VIEWERS · SAME TIME", detail: "League of Legends World Championship final" }
-      ], fine: "Newzoo 2026 forecast · ESA 2026 report · Esports Charts"
+        { label: "Global video game revenue in 2025", value: "$201.6B" },
+        { label: "Global gaming accessories spending in 2025 (forecast)", value: ">$20B" },
+        { label: "PUBG players on Steam at the same time (2018 peak)", value: "3.26M" },
+        { label: "2025 League of Legends final viewers at the same time (excludes Chinese platforms)", value: "6.75M" }
+      ]
     }
   },
   "04": {
-    section: "CHAPTER 03 · THE MAKING",
+    section: "CHAPTER 01 · ALTERNATE WORLDS",
     body: [],
     citations: ["AAA definition and timing", "Notre-Dame example"],
     visual: {
@@ -68,33 +69,29 @@ export const slideContent = {
         {
           title: "PLAN IT",
           description: "Turn the idea into rules, story, and a rough playable prototype.",
-          video: "./assets/video/optimized/legends.mp4",
-          poster: "./assets/images/backgrounds/esports-bg.jpeg"
+          image: "./assets/images/effort/plan.png"
         },
         {
           title: "PERFORM IT",
           description: "When actors are used, record their voices and movement for the game.",
-          video: "./assets/video/optimized/favorite-game.mp4",
-          poster: "./assets/images/covers/gta5-cover.jpg"
+          image: "./assets/images/effort/perform.png"
         },
         {
           title: "BUILD IT",
           description: "Artists and programmers turn art, code, and performances into a playable world.",
-          video: "./assets/video/optimized/gta6-promo.mp4",
-          poster: "./assets/images/covers/gta6-cover.jpg"
+          image: "./assets/images/effort/build.png"
         },
         {
           title: "TEST IT",
           description: "Testers replay the game, find problems, and help the team polish it.",
-          video: "./assets/video/optimized/cs2-champ.mp4",
-          poster: "./assets/images/covers/nfs.webp"
+          image: "./assets/images/effort/test.png"
         }
       ]
     }
   },
   "05": {
-    section: "CHAPTER 03 · THE TYPES",
-    chapter: "The Types",
+    section: "CHAPTER 01 · ALTERNATE WORLDS",
+    chapter: "ALTERNATE WORLDS",
     body: [
       "Game genre tells us what we do. Camera view tells us where we see it from. FPS combines both: shooter + first-person view.",
       "Examples only · games can use different camera views."
@@ -111,8 +108,8 @@ export const slideContent = {
   },
   "game-objectives": {
     title: "What Do You Do in the Game?",
-    section: "CHAPTER 03 · THE TYPES",
-    chapter: "The Types",
+    section: "CHAPTER 01 · ALTERNATE WORLDS",
+    chapter: "ALTERNATE WORLDS",
     notes: "Games can also be grouped by what players do. Shooters focus on aiming and shooting; racing games on speed and competition; sports games on playing and competing in sports; and strategy games on planning and making decisions. These categories can overlap, and a game can combine several activities.",
     body: [],
     visual: {
@@ -127,7 +124,7 @@ export const slideContent = {
     }
   },
   "moment-mood": {
-    section: "CHAPTER 04 · ATMOSPHERE",
+    section: "CHAPTER 01 · ALTERNATE WORLDS",
     body: [],
     visual: {
       type: "mood-carousel", alt: "Four game clips. Select a card to watch a clip and vote on its mood.",
@@ -135,7 +132,7 @@ export const slideContent = {
         {
           title: "SACKBOY: A BIG ADVENTURE",
           snapshot: "./assets/images/covers/sackboy-cover.jpg",
-          clip: "./assets/video/optimized/Uptown Funk - Sackboy： A Big Adventure (Perfectly Synced).mp4"
+          clip: "./assets/video/optimized/sackboy-extended.mp4"
         },
         {
           title: "DEAD SPACE REMAKE",
@@ -156,30 +153,60 @@ export const slideContent = {
     }
   },
   "07": {
-    section: "CHAPTER 05 · GAME UX",
+    section: "CHAPTER 02 · PSYCHOLOGY AT PLAY",
     body: [],
     visual: {
-      type: "game-ux", backdrop: true, alt: "Spider-Man 2 gameplay demonstrates contextual onboarding through control prompts.",
+      type: "game-ux", backdrop: true, pointsEntrance: true, alt: "Spider-Man 2 gameplay demonstrates contextual onboarding through control prompts.",
       examples: [
         { game: "MARVEL’S SPIDER-MAN 2", description: "Teach a control at the moment the player needs it, inside the mission.", points: ["Notice the button prompt appearing beside the action.", "Introduce one action at a time, then give the player a chance to try it.", "Remove the hint once the player understands the control."], poster: "./assets/images/backgrounds/contextual-onboarding.png", video: "./assets/video/optimized/spider-man-2-controls-tutorials.mp4" }
       ]
     }
   },
   "08": {
-    section: "CHAPTER 05 · GAME UX",
+    section: "CHAPTER 02 · PSYCHOLOGY AT PLAY",
     body: [],
     contentNotice: "CONTENT WARNING: GORE AND JUMP SCARE",
     visual: {
       type: "game-ux", backdrop: true, alt: "A Dead Space 2 encounter introduces an explosive enemy through a scripted scene.",
       examples: [
-        { game: "DEAD SPACE 2", description: "A scripted encounter introduces an enemy’s danger through what the player sees and hears.", points: ["Notice the enemy’s appearance, sound and explosive behavior.", "Show the threat clearly before asking the player to respond to it later.", "Let the scene teach the danger through observation, with minimal text."], poster: "./assets/images/backgrounds/dead-space-example-gameplay-generated-v2.png", video: "./assets/video/optimized/dead-space-2-exploding-baby.mp4" }
+        { game: "DEAD SPACE 2", description: "A scripted encounter introduces an enemy’s danger through what the player sees and hears.", points: ["Notice the enemy’s appearance, sound and explosive behavior.", "Show the threat clearly before asking the player to respond to it later.", "Let the scene teach the danger through observation, with minimal text."], poster: "./assets/images/backgrounds/teach-on-the-fly.png", video: "./assets/video/optimized/dead-space-2-exploding-baby.mp4" }
       ]
     }
+  },
+  "09": {
+    section: "CHAPTER 02 · PSYCHOLOGY AT PLAY", body: [],
+    contentNotice: "CONTENT WARNING: HORROR AND THREAT",
+    visual: { type: "game-ux", backdrop: true, alt: "Alien: Isolation gameplay near a save station.", examples: [
+      { game: "ALIEN: ISOLATION", description: "ALIEN: ISOLATION · Saving takes time while the player remains exposed.", pointsHeading: "UX IN ACTION", points: ["Intentional friction: a delay makes saving a decision.", "Interaction cost: the player spends time exposed to danger.", "Risk and reward: protect progress, but choose the moment carefully."], poster: "./assets/images/backgrounds/alien-save-illustrated.png", video: "./assets/video/optimized/alien-save-station.mp4" }
+    ] }
+  },
+  "10": {
+    section: "CHAPTER 02 · PSYCHOLOGY AT PLAY", body: [],
+    visual: { type: "game-ux", backdrop: true, alt: "Ghost of Tsushima gameplay demonstrating the Guiding Wind.", examples: [
+      { game: "GHOST OF TSUSHIMA", description: "GHOST OF TSUSHIMA · Wind through the landscape points toward the player’s destination.", pointsHeading: "UX IN ACTION", points: ["Wayfinding: help the player find a destination.", "Environmental cues: wind and foliage show the direction.", "In-world interface: guidance fits the world the player is exploring."], poster: "./assets/images/backgrounds/guiding-wind-illustrated.png", externalVideo: "https://www.youtube.com/watch?v=0PzxRY7uCaA" }
+    ] }
+  },
+  "11": {
+    section: "CHAPTER 02 · PSYCHOLOGY AT PLAY", body: [],
+    visual: { type: "game-ux", backdrop: true, alt: "Joel and Ellie discover giraffes in The Last of Us Part I.", examples: [
+      { game: "THE LAST OF US PART I", description: "THE LAST OF US · A quiet discovery gives the player space to feel relief.", pointsHeading: "UX IN ACTION", points: ["Emotional design: shape how a moment feels.", "Pacing: give the player a pause after sustained tension.", "Contrast: a gentle discovery stands out against earlier danger."], poster: "./assets/images/backgrounds/giraffe-encounter-illustrated.png", video: "./assets/video/optimized/last-of-us-giraffes.mp4" }
+    ] }
+  },
+  "12": {
+    section: "CHAPTER 02 · PSYCHOLOGY AT PLAY", body: [],
+    contentNotice: "CONTENT WARNING: RATS AND VIOLENCE",
+    visual: { type: "game-ux", backdrop: true, alt: "A Plague Tale: Innocence gameplay using light to hold back rats.", examples: [
+      { game: "A PLAGUE TALE: INNOCENCE", description: "A PLAGUE TALE · Rats pull away from the torch, making safety visible.", pointsHeading: "UX IN ACTION", points: ["Feedback: the rats react as the torch moves.", "Visibility: light shows the space the player can use.", "Cause and effect: the player learns the rule by acting."], poster: "./assets/images/backgrounds/torch-and-rats-illustrated.png", video: "./assets/video/optimized/plague-tale-torch-rats.mp4" }
+    ] }
   },
 };
 
 export const sourceAssignments = {
   "02": ["GTA launch and production estimates", "Miami-Dade promotion"],
-  "03": ["Newzoo · 2026 market forecast", "ESA · 2026 Economic Impact Report", "Esports Charts · 2025 Worlds"],
-  "04": ["AAA definition and timing", "Notre-Dame example", "Rockstar · Max Payne 3 production", "Ubisoft Toronto · performance-capture studio"]
+  "03": ["Newzoo \u00b7 2025 global games revenue", "Omdia \u00b7 gaming accessories", "SteamDB \u00b7 PUBG player peak", "Esports Charts \u00b7 2025 Worlds"],
+  "04": ["AAA definition and timing", "Notre-Dame example", "Rockstar · Max Payne 3 production", "Ubisoft Toronto · performance-capture studio"],
+  "09": ["Alien: Isolation save stations"],
+  "10": ["Ghost of Tsushima navigation"],
+  "11": ["The Last of Us giraffe scene"],
+  "12": ["A Plague Tale feedback"]
 };
