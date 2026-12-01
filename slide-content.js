@@ -161,7 +161,7 @@ export const slideContent = {
     visual: {
       type: "game-ux", backdrop: true, alt: "Spider-Man 2 gameplay demonstrates contextual onboarding through control prompts.",
       examples: [
-        { game: "MARVEL’S SPIDER-MAN 2", description: "Teach a control at the moment the player needs it, inside the mission.", points: ["Notice the button prompt appearing beside the action.", "Introduce one action at a time, then give the player a chance to try it.", "Remove the hint once the player understands the control."], poster: "./assets/images/backgrounds/spider-man-example-gameplay.jpg", video: "./assets/video/optimized/spider-man-2-controls-tutorials.mp4" }
+        { game: "MARVEL’S SPIDER-MAN 2", description: "Teach a control at the moment the player needs it, inside the mission.", points: ["Notice the button prompt appearing beside the action.", "Introduce one action at a time, then give the player a chance to try it.", "Remove the hint once the player understands the control."], poster: "./assets/images/backgrounds/contextual-onboarding.png", video: "./assets/video/optimized/spider-man-2-controls-tutorials.mp4" }
       ]
     }
   },
