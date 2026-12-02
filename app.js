@@ -336,7 +336,7 @@
     soundToggle.setAttribute('aria-pressed', String(soundOn));
     soundToggle.setAttribute('aria-label', soundOn ? 'Turn sound off' : 'Turn sound on');
     soundToggle.title = soundOn ? 'Mute sound' : 'Turn sound on';
-    $('sound-icon').setAttribute('href', `./assets/icons/material-icons.svg#${soundOn ? 'volume_up' : 'volume_off'}`);
+    $('sound-icon').setAttribute('href', `#icon-${soundOn ? 'volume_up' : 'volume_off'}`);
     soundSetting.setAttribute('aria-pressed', String(soundOn));
     soundSetting.textContent = soundOn ? 'ON' : 'OFF';
     motionSetting.setAttribute('aria-pressed', String(reducedMotion));
@@ -352,8 +352,8 @@
       button.title = label;
     });
     const icon = isFullscreen ? 'fullscreen_exit' : 'fullscreen';
-    $('launch-fullscreen-icon').setAttribute('href', `./assets/icons/material-icons.svg#${icon}`);
-    $('fullscreen-icon').setAttribute('href', `./assets/icons/material-icons.svg#${icon}`);
+    $('launch-fullscreen-icon').setAttribute('href', `#icon-${icon}`);
+    $('fullscreen-icon').setAttribute('href', `#icon-${icon}`);
   }
 
   async function toggleFullscreen() {
@@ -1029,7 +1029,7 @@
       disclaimerTitle.textContent = step.title;
       disclaimerMessage.textContent = step.message;
       disclaimerNext.textContent = index === disclaimerSteps.length - 1 ? 'START' : 'NEXT';
-      disclaimerIcon.setAttribute('href', `./assets/icons/material-icons.svg#${step.icon}`);
+      disclaimerIcon.setAttribute('href', `#icon-${step.icon}`);
       disclaimerBadge.classList.toggle('interstitial__badge--audio', index === 1);
       disclaimerStep.textContent = `${index + 1}/2`;
       disclaimerStep.setAttribute('aria-label', `Step ${index + 1} of 2`);
@@ -1586,7 +1586,14 @@
     prepareSlideImages(current + 1);
     const startVisualAnimations = drawVisual(item.visual || {}, deferMetricCounters, deferLoadingEntrance);
     if (!isLoading) prepareUpcomingVideos(current);
-    if (item.visual?.type === 'closing') startClosingBackground(!playClosingVideo || deferLoadingEntrance);
+    if (item.visual?.type === 'closing') {
+      if (playClosingVideo && !deferLoadingEntrance) {
+        const closingBackgroundVideo = $('closing-background-video');
+        closingBackgroundVideo.hidden = true;
+        closingBackgroundVideo.preload = 'auto';
+        try { closingBackgroundVideo.currentTime = 0; } catch { /* It will start at the beginning once loaded. */ }
+      } else startClosingBackground(true);
+    }
     if (changed && previous?.number === '01') fadeOutOpeningVideoAudio(.25, slideNode.querySelector('.opening-video'));
     if (item.visual?.type === 'closing' && playClosingVideo && !deferLoadingEntrance) {
       const closingElements = [$('slide-title'), ...body.children, $('closing-menu')];
@@ -1678,6 +1685,7 @@
     $('closing-game-badge').hidden = true;
     const backgroundVideo = $('closing-background-video');
     backgroundVideo.pause();
+    backgroundVideo.hidden = false;
     backgroundVideo.muted = true;
     closingBackgroundAudioEnabled = false;
     $('closing-video-wrap').hidden = true;
@@ -1692,6 +1700,7 @@
 
   function startClosingBackground(withAudio) {
     const video = $('closing-background-video');
+    video.hidden = false;
     closingBackgroundAudioEnabled = withAudio;
     video.volume = .02;
     video.muted = !soundOn || !withAudio;
@@ -1725,26 +1734,25 @@
       video.pause();
       $('closing-game-badge').hidden = true;
       video.volume = 1;
-      closingBackgroundAudioEnabled = true;
-      $('closing-background-video').muted = !soundOn;
       backgroundMusicSuppressed = false;
       syncBackgroundMusic(.4);
-      if (!window.gsap || reducedMotion) {
+      const beginEndVideo = () => {
         wrap.hidden = true;
-        elements.forEach((element) => { element.style.visibility = ''; });
+        if (window.gsap) window.gsap.set([wrap, video, ...elements], { clearProps: 'opacity,visibility,transform,clipPath' });
+        else elements.forEach((element) => { element.style.visibility = ''; });
         closingVideoActive = false;
+        closingTimeline = null;
+        startClosingBackground(true);
+      };
+      if (!window.gsap || reducedMotion) {
+        beginEndVideo();
         return;
       }
       window.gsap.set(elements, { autoAlpha: 0, y: 22 });
-      closingTimeline = window.gsap.timeline({ onComplete: () => {
-        wrap.hidden = true;
-        window.gsap.set([wrap, video, ...elements], { clearProps: 'opacity,visibility,transform,clipPath' });
-        closingVideoActive = false;
-        closingTimeline = null;
-      } });
+      closingTimeline = window.gsap.timeline({ onComplete: beginEndVideo });
       closingTimeline
         .to(elements, { autoAlpha: 1, y: 0, duration: .65, stagger: .16, ease: 'power3.out' }, 0)
-        .to(wrap, { autoAlpha: 0, duration: 1.8, ease: 'power2.inOut' }, .8);
+        .to(wrap, { autoAlpha: 0, duration: 1.1, ease: 'power2.inOut' }, 1.45);
     };
     video.addEventListener('playing', () => {
       if (!closingVideoActive || controller.signal.aborted) return;
@@ -1783,9 +1791,10 @@
   function makeMaterialIcon(name, className = 'material-icon') {
     const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     icon.setAttribute('class', className);
+    icon.setAttribute('viewBox', '0 0 24 24');
     icon.setAttribute('aria-hidden', 'true');
     const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-    use.setAttribute('href', `./assets/icons/material-icons.svg#${name}`);
+    use.setAttribute('href', `#icon-${name}`);
     icon.append(use);
     return icon;
   }
@@ -2372,7 +2381,7 @@
     const updateSound = () => {
       mute.setAttribute('aria-label', player.muted ? 'Unmute video' : 'Mute video');
       mute.setAttribute('aria-pressed', String(player.muted));
-      mute.querySelector('use').setAttribute('href', `./assets/icons/material-icons.svg#${player.muted ? 'volume_off' : 'volume_up'}`);
+      mute.querySelector('use').setAttribute('href', `#icon-${player.muted ? 'volume_off' : 'volume_up'}`);
     };
     const showControls = () => {
       dialog.classList.remove('is-controls-hidden');
@@ -2385,7 +2394,7 @@
     };
     const updatePlayback = () => {
       playback.setAttribute('aria-label', player.paused ? 'Play video' : 'Pause video');
-      playback.querySelector('use').setAttribute('href', `./assets/icons/material-icons.svg#${player.paused ? 'play_arrow' : 'pause'}`);
+      playback.querySelector('use').setAttribute('href', `#icon-${player.paused ? 'play_arrow' : 'pause'}`);
       showControls();
     };
     const togglePlayback = () => {
@@ -2779,7 +2788,7 @@
         playButton.setAttribute('aria-label', value ? 'Pause video' : 'Play video');
         surface.setAttribute('aria-label', value ? 'Pause video' : 'Play video');
         overlay.classList.toggle('is-paused', !value);
-        playButton.querySelector('use').setAttribute('href', `./assets/icons/material-icons.svg#${value ? 'pause' : 'play_arrow'}`);
+        playButton.querySelector('use').setAttribute('href', `#icon-${value ? 'pause' : 'play_arrow'}`);
         playerStatus.textContent = '';
         showControls();
       };
@@ -2811,7 +2820,7 @@
         muted = value;
         muteButton.setAttribute('aria-label', value ? 'Unmute video' : 'Mute video');
         muteButton.setAttribute('aria-pressed', String(value));
-        muteButton.querySelector('use').setAttribute('href', `./assets/icons/material-icons.svg#${value ? 'volume_off' : 'volume_up'}`);
+        muteButton.querySelector('use').setAttribute('href', `#icon-${value ? 'volume_off' : 'volume_up'}`);
         if (localVideo) localVideo.muted = value;
         else if (playerReady) { if (value) player.mute(); else player.unMute(); }
       };
