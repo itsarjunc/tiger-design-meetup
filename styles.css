@@ -1933,7 +1933,8 @@ kbd { display: inline-flex; min-width: 28px; height: 26px; align-items: center; 
 .camera-views__video.is-ready { opacity: 1; }
 .clip-loader { position: absolute; z-index: 2; inset: 0; display: grid; place-items: center; background: #101010; color: var(--pearl); pointer-events: none; }
 .clip-loader__spinner { width: clamp(30px, 3vw, 44px); aspect-ratio: 1; border: 3px solid rgba(242,240,233,.2); border-top-color: var(--racing-red); border-radius: 50%; animation: clip-loader-spin .8s linear infinite; }
-.clip-loader--error { padding: 16px; font: 500 12px/1.4 "BF Mono Medium"; letter-spacing: .08em; text-align: center; }
+.clip-loader--error { pointer-events: auto; align-content: center; gap: 12px; padding: 16px; font: 500 12px/1.4 "BF Mono Medium"; letter-spacing: .08em; text-align: center; }
+.clip-loader__retry { cursor: pointer; padding: 10px 16px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; }
 @keyframes clip-loader-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .clip-loader__spinner { animation-duration: 2s; } }
 .reduce-motion .clip-loader__spinner { animation-duration: 2s; }

@@ -544,6 +544,14 @@
   function setMotion(targets, fromVars, toVars) {
     if (window.gsap && !reducedMotion) window.gsap.fromTo(targets, fromVars, toVars);
     else if (window.gsap) window.gsap.set(targets, { autoAlpha: 1, x: 0, y: 0, scale: 1 });
+    else {
+      for (const target of (targets instanceof Element ? [targets] : targets)) {
+        if (!target) continue;
+        target.style.opacity = '1';
+        target.style.visibility = 'visible';
+        target.style.transform = '';
+      }
+    }
   }
 
   function preloadUiSounds() {
@@ -680,14 +688,15 @@
     if (preparedImages.has(src)) return;
     const image = new Image();
     image.decoding = 'async';
-    image.src = src;
+    image.onerror = () => { if (preparedImages.get(src) === image) preparedImages.delete(src); };
     preparedImages.set(src, image);
+    image.src = src;
     image.decode?.().catch(() => {});
   }
 
   function prepareSlideImages(index) {
     const collect = (value, key = '') => {
-      if (typeof value === 'string' && /^(image|previewImage|poster)$/i.test(key)) {
+      if (typeof value === 'string' && /^(image|previewImage|poster|snapshot)$/i.test(key)) {
         prepareImage(value);
       } else if (Array.isArray(value)) value.forEach((item) => collect(item));
       else if (value && typeof value === 'object') Object.entries(value).forEach(([name, item]) => collect(item, name));
@@ -709,11 +718,13 @@
   // Keep the media elements, not just their URLs, so their buffers can be reused.
   function prepareUpcomingVideos(index = current) {
     if (slides[index + 1]?.visual?.type === 'closing') {
-      $('closing-video').preload = 'auto';
-      $('closing-background-video').preload = 'auto';
+      $('closing-video').preload = 'metadata';
+      $('closing-background-video').preload = 'metadata';
     }
     const currentClips = new Set(slideVideoSources(slides[index]));
-    const clips = [...new Set([...currentClips, ...slideVideoSources(slides[index + 1])])];
+    // The visible player starts its own request. Warm only one upcoming clip so
+    // a slide with several choices does not download all of them at once.
+    const clips = [...new Set([...currentClips, ...slideVideoSources(slides[index + 1]).slice(0, 1)])];
     const wanted = new Set(clips);
     for (const [src, video] of preparedVideos) {
       if (wanted.has(src)) continue;
@@ -724,12 +735,12 @@
     }
     const activeSources = new Set([...slideNode.querySelectorAll('video')].map((video) => video.currentSrc || video.src || video.querySelector('source')?.src));
     clips.forEach((src) => {
-      const preload = currentClips.has(src) ? 'auto' : 'metadata';
+      const preload = 'metadata';
       if (preparedVideos.has(src)) {
         preparedVideos.get(src).preload = preload;
         return;
       }
-      if (activeSources.has(new URL(src, document.baseURI).href)) return;
+      if (currentClips.has(src) || activeSources.has(new URL(src, document.baseURI).href)) return;
       const video = document.createElement('video');
       video.preload = preload;
       video.muted = true;
@@ -757,33 +768,48 @@
     return video;
   }
 
-  // Show the loading state until the video has a frame ready to display.
+  // Keep the presenter in control if a request fails or stalls.
   function showClipLoader(container, video, onReady = () => {}) {
     const loader = makeElement('span', 'clip-loader');
     loader.setAttribute('role', 'status');
     loader.setAttribute('aria-label', 'Loading video');
-    loader.append(makeElement('span', 'clip-loader__spinner'));
     container.append(loader);
     const controller = new AbortController();
     let finished = false;
+    let timeout;
+    const waiting = () => {
+      loader.classList.remove('clip-loader--error');
+      loader.setAttribute('aria-label', 'Loading video');
+      loader.replaceChildren(makeElement('span', 'clip-loader__spinner'));
+      clearTimeout(timeout);
+      timeout = setTimeout(problem, 20000);
+    };
+    const problem = () => {
+      if (finished) return;
+      clearTimeout(timeout);
+      loader.classList.add('clip-loader--error');
+      loader.setAttribute('aria-label', 'Video could not be loaded');
+      const message = makeElement('span', '', 'VIDEO COULD NOT BE LOADED');
+      const retry = makeElement('button', 'clip-loader__retry', 'RETRY VIDEO');
+      retry.type = 'button';
+      retry.addEventListener('click', () => { waiting(); video.load(); });
+      loader.replaceChildren(message, retry);
+    };
     const finish = () => {
       if (finished || video.readyState < 2 || video.error) return;
       finished = true;
+      clearTimeout(timeout);
       controller.abort();
       loader.remove();
       onReady();
     };
     video.addEventListener('loadeddata', finish, { signal: controller.signal });
-    video.addEventListener('error', () => {
-      finished = true;
-      controller.abort();
-      loader.classList.add('clip-loader--error');
-      loader.setAttribute('aria-label', 'Video unavailable');
-      loader.textContent = 'VIDEO UNAVAILABLE';
-    }, { signal: controller.signal });
-    if (video.error) video.dispatchEvent(new Event('error'));
+    video.addEventListener('canplay', finish, { signal: controller.signal });
+    video.addEventListener('error', problem, { signal: controller.signal });
+    waiting();
+    if (video.error) problem();
     else finish();
-    return () => { finished = true; controller.abort(); loader.remove(); };
+    return () => { finished = true; clearTimeout(timeout); controller.abort(); loader.remove(); };
   }
 
   function finishLoading() {
@@ -1141,7 +1167,7 @@
     }
     // Start other media after the opening request has had a head start.
     window.setTimeout(() => { if (run === loadingRun && isLoading) prepareUpcomingVideos(current); }, 1000);
-    loadingFinishTimer = window.setTimeout(() => { minimumElapsed = true; beginOpening(); }, showFirstChapter ? 10000 : 3000);
+    loadingFinishTimer = window.setTimeout(() => { minimumElapsed = true; beginOpening(); }, 3000);
     openingVideoFallbackTimer = window.setTimeout(() => { openingReady = true; beginOpening(); }, 12000);
   }
 
@@ -1459,6 +1485,8 @@
     }));
     openingCues.hidden = promptCues.length === 0;
     openingCues.classList.toggle('opening-cues--pending', item.number === '01' && isLoading);
+    prepareSlideImages(current);
+    prepareSlideImages(current + 1);
     const startVisualAnimations = drawVisual(item.visual || {}, deferMetricCounters, deferLoadingEntrance);
     if (!isLoading) prepareUpcomingVideos(current);
     if (item.visual?.type === 'closing') startClosingBackground(!playClosingVideo || deferLoadingEntrance);
@@ -1721,7 +1749,7 @@
         video.tabIndex = -1;
         video.setAttribute('aria-hidden', 'true');
         const source = makeElement('source');
-        source.src = './assets/video/optimized/super-mario-bros-intro.mp4';
+        source.src = './assets/video/presentation/super-mario-bros-intro.mp4';
         source.type = 'video/mp4';
         video.append(source);
         observeGameplayVideo(video);
@@ -3674,14 +3702,14 @@
 
   const showcaseClips = [
     {
-      source: './assets/video/optimized/legends.mp4',
+      source: './assets/video/presentation/legends.mp4',
       eyebrow: 'WORLDS 2025 · OPENING CEREMONY',
       title: 'LEAGUE OF LEGENDS',
       subtitle: 'WORLDS 2025 · CHRISSY COSTANZA · LEGENDS NEVER DIE · WARRIORS · PHOENIX',
       announcement: 'Chrissy Costanza performs Legends Never Die, Warriors, and Phoenix at the Worlds 2025 opening ceremony.'
     },
     {
-      source: './assets/video/optimized/cs2-champ.mp4',
+      source: './assets/video/presentation/cs2-champ.mp4',
       eyebrow: 'IEM KATOWICE 2025 · GRAND FINAL',
       title: 'COUNTER-STRIKE 2',
       subtitle: 'VITALITY VS SPIRIT · MATCH HIGHLIGHTS',
@@ -3817,7 +3845,7 @@
       gtaTransitionCaption.style.opacity = '';
       gtaTransitionCaption.style.transform = '';
       gtaIntroVideo.pause();
-      gtaIntroSource.src = './assets/video/optimized/gta6-intro-v3.mp4';
+      gtaIntroSource.src = './assets/video/presentation/gta6-intro-v3.mp4';
       gtaIntroVideo.load();
       gtaIntroVideo.style.opacity = '';
       gtaIntroVideo.volume = 1;
@@ -3971,6 +3999,12 @@
       return true;
     }
     clearRevealTimer();
+    gameTypeCleanup?.();
+    gameTypeCleanup = null;
+    cameraCardCleanup?.();
+    cameraCardCleanup = null;
+    moodCarouselCleanup?.();
+    moodCarouselCleanup = null;
     gameUxCleanup?.();
     gameUxCleanup = null;
     setChapterDropdownOpen(false);
@@ -4003,6 +4037,18 @@
   }
 
   function bindGtaVideoEvents(video) {
+    let stallTimer;
+    const clearStall = () => { clearTimeout(stallTimer); stallTimer = undefined; };
+    video.addEventListener('waiting', () => {
+      clearStall();
+      if (!isGtaTransitioning || video !== gtaIntroVideo) return;
+      stallTimer = setTimeout(() => {
+        if (video !== gtaIntroVideo || !isGtaTransitioning) return;
+        if (showcaseSequenceActive) handleShowcaseClipError();
+        else handleGtaClipError();
+      }, 20000);
+    });
+    ['playing', 'pause', 'ended', 'error'].forEach((eventName) => video.addEventListener(eventName, clearStall));
     video.addEventListener('ended', () => {
       if (video !== gtaIntroVideo) return;
       if (showcaseSequenceActive) handleShowcaseClipEnd();

@@ -43,7 +43,7 @@ export const slideContent = {
         }
       ],
       video: {
-        source: "./assets/video/optimized/gta6-gameplay.mp4"
+        source: "./assets/video/presentation/gta6-gameplay.mp4"
       },
     }
   },
@@ -101,10 +101,10 @@ export const slideContent = {
     visual: {
       type: "camera-cards", alt: "Four interactive video cards introduce first-person, third-person, top-down, and side-view camera perspectives. Games can use different views.",
       cards: [
-        { id: "first-person", title: "FIRST-PERSON", view: "VIEW · THROUGH THE CHARACTER’S EYES", description: "See the world through your character’s eyes.", clip: "Clip: a non-graphic FPS moment that clearly shows the camera turning and aiming.", video: "./assets/video/optimized/fp-game.mp4", gameName: "VALORANT" },
-        { id: "third-person", title: "THIRD-PERSON", view: "VIEW · CHARACTER ON SCREEN", description: "See your character and the world around them.", clip: "Clip: a character moving through the world while the camera follows.", video: "./assets/video/optimized/ac-shadows-3rd person.mp4", gameName: "ASSASSIN’S CREED SHADOWS" },
-        { id: "top-down", title: "TOP-DOWN", view: "VIEW · ABOVE THE ACTION", description: "Look down to see the action and plan your next move.", clip: "Clip: gameplay that clearly shows the player looking down on the action.", video: "./assets/video/optimized/top-down.mp4", gameName: "ERIKSHOLM: THE STOLEN DREAM" },
-        { id: "side-view", title: "SIDE VIEW", view: "VIEW · FROM THE SIDE", description: "Follow the action from a side-on view.", clip: "Clip: a platforming or fighting-game moment that makes the side view clear.", video: "./assets/video/optimized/side-view.mp4", gameName: "PRINCE OF PERSIA: THE LOST CROWN" }
+        { id: "first-person", title: "FIRST-PERSON", view: "VIEW · THROUGH THE CHARACTER’S EYES", description: "See the world through your character’s eyes.", clip: "Clip: a non-graphic FPS moment that clearly shows the camera turning and aiming.", video: "./assets/video/presentation/fp-game.mp4", gameName: "VALORANT" },
+        { id: "third-person", title: "THIRD-PERSON", view: "VIEW · CHARACTER ON SCREEN", description: "See your character and the world around them.", clip: "Clip: a character moving through the world while the camera follows.", video: "./assets/video/presentation/ac-shadows-3rd person.mp4", gameName: "ASSASSIN’S CREED SHADOWS" },
+        { id: "top-down", title: "TOP-DOWN", view: "VIEW · ABOVE THE ACTION", description: "Look down to see the action and plan your next move.", clip: "Clip: gameplay that clearly shows the player looking down on the action.", video: "./assets/video/presentation/top-down.mp4", gameName: "ERIKSHOLM: THE STOLEN DREAM" },
+        { id: "side-view", title: "SIDE VIEW", view: "VIEW · FROM THE SIDE", description: "Follow the action from a side-on view.", clip: "Clip: a platforming or fighting-game moment that makes the side view clear.", video: "./assets/video/presentation/side-view.mp4", gameName: "PRINCE OF PERSIA: THE LOST CROWN" }
       ]
     }
   },
@@ -118,10 +118,10 @@ export const slideContent = {
       type: "camera-cards",
       alt: "Four examples of game categories based on what players do: shooter, racing, sports and strategy.",
       cards: [
-        { id: "shooter", title: "SHOOTER", description: "Aim and shoot to overcome opponents or targets.", image: "./assets/images/camera-views/first-person-generated.png", video: "./assets/video/optimized/fps-game.mp4", gameName: "CALL OF DUTY: MODERN WARFARE 4" },
-        { id: "racing", title: "RACING", description: "Drive, race and compete for the fastest time.", image: "./assets/images/covers/nfs.webp", previewImage: "./assets/images/covers/nfs.webp", video: "./assets/video/optimized/racing-game.mp4", gameName: "FORZA HORIZON 6" },
-        { id: "sports", title: "SPORTS", description: "Play a sport and compete to win.", image: "./assets/images/camera-views/sports-generated.png", previewImage: "./assets/images/camera-views/sports-generated.png", video: "./assets/video/optimized/sports.mp4", gameName: "EA SPORTS FC" },
-        { id: "strategy", title: "STRATEGY", description: "Plan moves and manage resources to reach a goal.", image: "./assets/images/camera-views/strategy-generated.png", previewImage: "./assets/images/camera-views/strategy-generated.png", video: "./assets/video/optimized/tempest-rising-strategy-v2.mp4", gameName: "TEMPEST RISING" }
+        { id: "shooter", title: "SHOOTER", description: "Aim and shoot to overcome opponents or targets.", image: "./assets/images/camera-views/first-person-generated.png", video: "./assets/video/presentation/fps-game.mp4", gameName: "CALL OF DUTY: MODERN WARFARE 4" },
+        { id: "racing", title: "RACING", description: "Drive, race and compete for the fastest time.", image: "./assets/images/covers/nfs.webp", previewImage: "./assets/images/covers/nfs.webp", video: "./assets/video/presentation/racing-game.mp4", gameName: "FORZA HORIZON 6" },
+        { id: "sports", title: "SPORTS", description: "Play a sport and compete to win.", image: "./assets/images/camera-views/sports-generated.png", previewImage: "./assets/images/camera-views/sports-generated.png", video: "./assets/video/presentation/sports.mp4", gameName: "EA SPORTS FC" },
+        { id: "strategy", title: "STRATEGY", description: "Plan moves and manage resources to reach a goal.", image: "./assets/images/camera-views/strategy-generated.png", previewImage: "./assets/images/camera-views/strategy-generated.png", video: "./assets/video/presentation/tempest-rising-strategy-v2.mp4", gameName: "TEMPEST RISING" }
       ]
     }
   },
@@ -134,22 +134,22 @@ export const slideContent = {
         {
           title: "SACKBOY: A BIG ADVENTURE",
           snapshot: "./assets/images/covers/sackboy-cover.jpg",
-          clip: "./assets/video/optimized/sackboy-extended.mp4"
+          clip: "./assets/video/presentation/sackboy-extended.mp4"
         },
         {
           title: "DEAD SPACE REMAKE",
           snapshot: "./assets/images/covers/dead-space-cover.jpg",
-          clip: "./assets/video/optimized/dead-space-env.mp4"
+          clip: "./assets/video/presentation/dead-space-env.mp4"
         },
         {
           title: "PRAGMATA",
           snapshot: "./assets/images/covers/pragmata-cover.jpg",
-          clip: "./assets/video/optimized/pragmata.mp4"
+          clip: "./assets/video/presentation/pragmata.mp4"
         },
         {
           title: "BATTLEFIELD 3",
           snapshot: "./assets/images/covers/bf-3-cover.jpg",
-          clip: "./assets/video/optimized/bf3-jet.mp4"
+          clip: "./assets/video/presentation/bf3-jet.mp4"
         }
       ]
     }
@@ -160,7 +160,7 @@ export const slideContent = {
     visual: {
       type: "game-ux", backdrop: true, pointsEntrance: true, alt: "Spider-Man 2 gameplay demonstrates contextual onboarding through control prompts.",
       examples: [
-        { game: "MARVEL’S SPIDER-MAN 2", takeawayCards: [{"title": "RIGHT MOMENT", "description": "Show the control when the player needs it."}, {"title": "LEARN BY DOING", "description": "Let the player try the action immediately."}, {"title": "CLEAR FEEDBACK", "description": "Show what happens after the action."}], description: "A control appears when the player needs it, letting them learn by doing as the mission unfolds.", points: ["Notice the button prompt appearing beside the action.", "Introduce one action at a time, then give the player a chance to try it.", "Remove the hint once the player understands the control."], poster: "./assets/images/backgrounds/contextual-onboarding.png", video: "./assets/video/optimized/spider-man-2-controls-tutorials.mp4" }
+        { game: "MARVEL’S SPIDER-MAN 2", takeawayCards: [{"title": "RIGHT MOMENT", "description": "Show the control when the player needs it."}, {"title": "LEARN BY DOING", "description": "Let the player try the action immediately."}, {"title": "CLEAR FEEDBACK", "description": "Show what happens after the action."}], description: "A control appears when the player needs it, letting them learn by doing as the mission unfolds.", points: ["Notice the button prompt appearing beside the action.", "Introduce one action at a time, then give the player a chance to try it.", "Remove the hint once the player understands the control."], poster: "./assets/images/backgrounds/contextual-onboarding.png", video: "./assets/video/presentation/spider-man-2-controls-tutorials.mp4" }
       ]
     }
   },
@@ -171,7 +171,7 @@ export const slideContent = {
     visual: {
       type: "game-ux", backdrop: true, alt: "A Dead Space 2 encounter introduces an explosive enemy through a scripted scene.",
       examples: [
-        { game: "DEAD SPACE 2", takeawayCards: [{"title": "NOTICE THE THREAT", "description": "Use appearance and sound to draw attention."}, {"title": "SHOW THE DANGER", "description": "Let the player see what the creature can do."}, {"title": "LEARN BY WATCHING", "description": "Give the player information to use later."}], description: "A creature’s appearance, sound, and behaviour reveal its danger, helping the player understand the threat by watching.", points: ["Notice the enemy’s appearance, sound and explosive behavior.", "Show the threat clearly before asking the player to respond to it later.", "Let the scene teach the danger through observation, with minimal text."], poster: "./assets/images/backgrounds/teach-on-the-fly.png", video: "./assets/video/optimized/dead-space-2-exploding-baby.mp4" }
+        { game: "DEAD SPACE 2", takeawayCards: [{"title": "NOTICE THE THREAT", "description": "Use appearance and sound to draw attention."}, {"title": "SHOW THE DANGER", "description": "Let the player see what the creature can do."}, {"title": "LEARN BY WATCHING", "description": "Give the player information to use later."}], description: "A creature’s appearance, sound, and behaviour reveal its danger, helping the player understand the threat by watching.", points: ["Notice the enemy’s appearance, sound and explosive behavior.", "Show the threat clearly before asking the player to respond to it later.", "Let the scene teach the danger through observation, with minimal text."], poster: "./assets/images/backgrounds/teach-on-the-fly.png", video: "./assets/video/presentation/dead-space-2-exploding-baby.mp4" }
       ]
     }
   },
@@ -179,26 +179,26 @@ export const slideContent = {
     section: "CHAPTER 02 · PSYCHOLOGY AT PLAY", body: [],
     contentNotice: "CONTENT WARNING: HORROR AND THREAT",
     visual: { type: "game-ux", backdrop: true, alt: "Alien: Isolation gameplay near a save station.", examples: [
-      { game: "ALIEN: ISOLATION", takeawayCards: [{"title": "INTENTIONAL DELAY", "description": "Saving takes time."}, {"title": "EXPOSED TO DANGER", "description": "The player remains vulnerable while saving."}, {"title": "RISK AND REWARD", "description": "Protecting progress becomes a decision."}], description: "Saving takes time while the player remains exposed, turning a routine action into a tense decision.", pointsHeading: "UX IN ACTION", points: ["Intentional friction: a delay makes saving a decision.", "Interaction cost: the player spends time exposed to danger.", "Risk and reward: protect progress, but choose the moment carefully."], poster: "./assets/images/backgrounds/alien-save-illustrated.png", video: "./assets/video/optimized/alien-save-station.mp4" }
+      { game: "ALIEN: ISOLATION", takeawayCards: [{"title": "INTENTIONAL DELAY", "description": "Saving takes time."}, {"title": "EXPOSED TO DANGER", "description": "The player remains vulnerable while saving."}, {"title": "RISK AND REWARD", "description": "Protecting progress becomes a decision."}], description: "Saving takes time while the player remains exposed, turning a routine action into a tense decision.", pointsHeading: "UX IN ACTION", points: ["Intentional friction: a delay makes saving a decision.", "Interaction cost: the player spends time exposed to danger.", "Risk and reward: protect progress, but choose the moment carefully."], poster: "./assets/images/backgrounds/alien-save-illustrated.png", video: "./assets/video/presentation/alien-save-station.mp4" }
     ] }
   },
   "10": {
     section: "CHAPTER 02 · PSYCHOLOGY AT PLAY", body: [],
     visual: { type: "game-ux", backdrop: true, alt: "Illustrated body-camera perspective facing a concrete building and exterior staircase.", examples: [
-      { game: "BODYCAM", takeawayCards: [{"title": "FAMILIAR CUES", "description": "Camera movement and image effects resemble body-camera footage."}, {"title": "PERCEIVED REALISM", "description": "Familiar visual cues help make the digital world feel believable."}, {"title": "DESIGN TRADE-OFFS", "description": "Consider visual impact alongside performance and comfort."}], description: "Familiar camera movement, lighting, and image effects make a digital world feel like real footage, shaping how players perceive the experience.", poster: "./assets/images/backgrounds/bodycam-illustrated-v2.webp", video: "./assets/video/optimized/bodycam-trimmed.mp4" }
+      { game: "BODYCAM", takeawayCards: [{"title": "FAMILIAR CUES", "description": "Camera movement and image effects resemble body-camera footage."}, {"title": "PERCEIVED REALISM", "description": "Familiar visual cues help make the digital world feel believable."}, {"title": "DESIGN TRADE-OFFS", "description": "Consider visual impact alongside performance and comfort."}], description: "Familiar camera movement, lighting, and image effects make a digital world feel like real footage, shaping how players perceive the experience.", poster: "./assets/images/backgrounds/bodycam-illustrated-v2.webp", video: "./assets/video/presentation/bodycam-trimmed.mp4" }
     ] }
   },
   "11": {
     section: "CHAPTER 02 · PSYCHOLOGY AT PLAY", body: [],
     visual: { type: "game-ux", backdrop: true, alt: "Joel and Ellie discover giraffes in The Last of Us Part I.", examples: [
-      { game: "THE LAST OF US PART I", takeawayCards: [{"title": "EMOTIONAL DESIGN", "description": "Shape how the moment feels."}, {"title": "PACING", "description": "Give the player space after sustained tension."}, {"title": "CONTRAST", "description": "Let a gentle moment stand out against earlier danger."}], description: "A quiet discovery follows moments of danger, using pacing and contrast to give the player space to feel relief.", pointsHeading: "UX IN ACTION", points: ["Emotional design: shape how a moment feels.", "Pacing: give the player a pause after sustained tension.", "Contrast: a gentle discovery stands out against earlier danger."], poster: "./assets/images/backgrounds/giraffe-encounter-illustrated.png", video: "./assets/video/optimized/last-of-us-giraffes.mp4" }
+      { game: "THE LAST OF US PART I", takeawayCards: [{"title": "EMOTIONAL DESIGN", "description": "Shape how the moment feels."}, {"title": "PACING", "description": "Give the player space after sustained tension."}, {"title": "CONTRAST", "description": "Let a gentle moment stand out against earlier danger."}], description: "A quiet discovery follows moments of danger, using pacing and contrast to give the player space to feel relief.", pointsHeading: "UX IN ACTION", points: ["Emotional design: shape how a moment feels.", "Pacing: give the player a pause after sustained tension.", "Contrast: a gentle discovery stands out against earlier danger."], poster: "./assets/images/backgrounds/giraffe-encounter-illustrated.png", video: "./assets/video/presentation/last-of-us-giraffes.mp4" }
     ] }
   },
   "12": {
     section: "CHAPTER 02 · PSYCHOLOGY AT PLAY", body: [],
     contentNotice: "CONTENT WARNING: RATS AND VIOLENCE",
     visual: { type: "game-ux", backdrop: true, alt: "A Plague Tale: Innocence gameplay using light to hold back rats.", examples: [
-      { game: "A PLAGUE TALE: INNOCENCE", takeawayCards: [{"title": "FEEDBACK", "description": "The rats react as the torch moves."}, {"title": "VISIBILITY", "description": "Light reveals the space the player can use."}, {"title": "CAUSE AND EFFECT", "description": "The player learns the rule by acting."}], description: "The rats respond to the moving torch, making safety visible and helping the player understand cause and effect.", pointsHeading: "UX IN ACTION", points: ["Feedback: the rats react as the torch moves.", "Visibility: light shows the space the player can use.", "Cause and effect: the player learns the rule by acting."], poster: "./assets/images/backgrounds/torch-and-rats-illustrated.png", video: "./assets/video/optimized/plague-tale-torch-rats.mp4" }
+      { game: "A PLAGUE TALE: INNOCENCE", takeawayCards: [{"title": "FEEDBACK", "description": "The rats react as the torch moves."}, {"title": "VISIBILITY", "description": "Light reveals the space the player can use."}, {"title": "CAUSE AND EFFECT", "description": "The player learns the rule by acting."}], description: "The rats respond to the moving torch, making safety visible and helping the player understand cause and effect.", pointsHeading: "UX IN ACTION", points: ["Feedback: the rats react as the torch moves.", "Visibility: light shows the space the player can use.", "Cause and effect: the player learns the rule by acting."], poster: "./assets/images/backgrounds/torch-and-rats-illustrated.png", video: "./assets/video/presentation/plague-tale-torch-rats.mp4" }
     ] }
   },
 };

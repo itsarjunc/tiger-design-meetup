@@ -20,3 +20,5 @@ assets/video/clips/gta6-intro.mp4 filter=lfs diff=lfs merge=lfs -text
 assets/video/clips/bodycam.mp4 filter=lfs diff=lfs merge=lfs -text
 assets/video/clips/end-quote.mp4 filter=lfs diff=lfs merge=lfs -text
 assets/video/clips/end-screen.mp4 filter=lfs diff=lfs merge=lfs -text
+
+assets/video/presentation/*.mp4 filter=lfs diff=lfs merge=lfs -text

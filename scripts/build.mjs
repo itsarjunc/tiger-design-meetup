@@ -1,4 +1,6 @@
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, open, readFile, rm, writeFile } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { slideContent, sourceAssignments } from '../slide-content.js';
@@ -171,7 +173,7 @@ await rm(output, { recursive: true, force: true });
 await mkdir(path.join(output, 'vendor'), { recursive: true });
 const skipFinderMetadata = (source) => path.basename(source) !== '.DS_Store';
 await cp(path.join(root, 'fonts'), path.join(output, 'fonts'), { recursive: true, filter: skipFinderMetadata });
-const sourceVideoDirs = new Set(['clips', 'library'].map((name) => path.resolve(root, 'assets', 'video', name)));
+const sourceVideoDirs = new Set(['clips', 'library', 'optimized'].map((name) => path.resolve(root, 'assets', 'video', name)));
 const losslessWebpSources = new Set([
   'assets/images/backgrounds/bodycam-illustrated-v2.png',
   'assets/images/effort/build-v2.png',
@@ -192,11 +194,40 @@ const runtimeAsset = (source) => skipFinderMetadata(source)
   && !sourceVideoDirs.has(path.resolve(source))
   && !sourceOnlyAssets.has(path.resolve(source));
 await cp(path.join(root, 'assets'), path.join(output, 'assets'), { recursive: true, filter: runtimeAsset });
-// The end-screen source is used directly at runtime; other source clips stay out of the build.
-await mkdir(path.join(output, 'assets/video/clips'), { recursive: true });
-await cp(path.join(root, 'assets/video/clips/end-screen.mp4'), path.join(output, 'assets/video/clips/end-screen.mp4'));
-for (const file of ['index.html', 'styles.css', 'app.js']) {
-  await cp(path.join(root, file), path.join(output, file));
+// Validate every statically referenced runtime asset, including Git LFS pointers.
+const assetText = [await readFile(path.join(root, 'index.html'), 'utf8'),
+  await readFile(path.join(root, 'styles.css'), 'utf8'),
+  await readFile(path.join(root, 'app.js'), 'utf8'), JSON.stringify(slides)].join('\n');
+const assetPaths = [...new Set([...assetText.matchAll(/\.\/assets\/[^"'`\s?#)]+(?: [^"'`\s?#)]+)*/g)]
+  .map((match) => match[0]).filter((name) => !name.includes('${')))];
+for (const asset of assetPaths) {
+  const file = path.join(output, asset.slice(2));
+  let handle;
+  try {
+    handle = await open(file, 'r');
+    const header = Buffer.alloc(80);
+    const { bytesRead } = await handle.read(header, 0, header.length, 0);
+    if (header.subarray(0, bytesRead).toString('utf8').startsWith('version https://git-lfs.github.com/spec/')) {
+      throw new Error('Git LFS pointer found instead of the media file. Run git lfs pull.');
+    }
+  } catch (error) {
+    throw new Error(`Invalid runtime asset ${asset}: ${error.message}`);
+  } finally { await handle?.close(); }
+}
+// A content-derived query changes when a clip changes, even behind a long-lived cache.
+const videoVersions = new Map();
+for (const asset of assetPaths.filter((name) => name.startsWith('./assets/video/presentation/'))) {
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(path.join(output, asset.slice(2)))) hash.update(chunk);
+  videoVersions.set(asset, hash.digest('hex').slice(0, 12));
+}
+function versionVideos(text) {
+  return text.replace(/\.\/assets\/video\/presentation\/[^"'`\s?#)]+(?: [^"'`\s?#)]+)*/g,
+    (asset) => videoVersions.has(asset) ? `${asset}?v=${videoVersions.get(asset)}` : asset);
+}
+for (const file of ['styles.css', 'app.js']) {
+  const content = await readFile(path.join(root, file), 'utf8');
+  await writeFile(path.join(output, file), versionVideos(content));
 }
 await cp(path.join(root, 'node_modules/gsap/dist/gsap.min.js'), path.join(output, 'vendor/gsap.min.js'));
 try {
@@ -205,5 +236,11 @@ try {
   if (error.code !== 'ENOENT') throw error;
 }
 const deckBundle = `window.BTG_SLIDES = ${JSON.stringify(slides)};\nwindow.BTG_SOURCES = ${JSON.stringify(sourceNotes)};\n`;
-await writeFile(path.join(output, 'deck.js'), deckBundle);
+await writeFile(path.join(output, 'deck.js'), versionVideos(deckBundle));
+let html = versionVideos(await readFile(path.join(root, 'index.html'), 'utf8'));
+for (const file of ['styles.css', 'app.js', 'deck.js', 'vendor/gsap.min.js']) {
+  const hash = createHash('sha256').update(await readFile(path.join(output, file))).digest('hex').slice(0, 12);
+  html = html.replace(new RegExp(`(\\./${file.replace('.', '\\.')})(?:\\?v=[^"']*)?`), `$1?v=${hash}`);
+}
+await writeFile(path.join(output, 'index.html'), html);
 console.log(`Static experience built with ${slides.length} ordered moments and ${sourceNotes.length} source notes.`);

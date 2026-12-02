@@ -8,7 +8,7 @@ UI symbols use a locally bundled Google Material Icons SVG sprite, so they work 
 
 ## Setup and preview
 
-Install the local GSAP dependency, then build and preview the offline-ready site:
+Install the local GSAP dependency, then build and preview the site:
 
 ```sh
 npm install
@@ -18,13 +18,15 @@ npm run preview
 
 Open the printed `http://127.0.0.1:4173` address. The production files are written to `dist/`; GSAP and the app are bundled locally. `Final.md` is the authoritative source for story order and titles. If the script changes, update this file from the latest `Final.md`, then run the build again.
 
-After the disclaimers, the first chapter screen shows the loading animation and rotating facts while giving the opening video a head start. As each slide loads, the app buffers its videos and prepares metadata for the next slide, retaining the media elements so their buffers can be reused. This gives the current slide's clips priority for bandwidth. Playback uses the browser's normal progressive video streaming: it can start before a whole file is downloaded. Preloading is advisory and depends on browser and network conditions; it does not guarantee uninterrupted playback and may use significant bandwidth. The opening and GTA showcase have still-image fallbacks.
+After the disclaimers, the first chapter screen gives the opening video a head start. The current clip loads on demand; the app prepares metadata for at most one upcoming clip, while slide images are prepared as you navigate. If a clip fails or stalls, its player offers a retry. Browser preloading is advisory, so always rehearse on the connection and computer you will use for the presentation.
 
-Presentation clips use fast-start copies in `assets/video/optimized/`; originals remain in `assets/video/clips/` and `assets/video/library/` and are excluded from the production build. Sources listed in `copyClips` are remuxed losslessly by moving MP4 metadata ahead of the media data; encoded video and audio samples remain unchanged. Other listed sources are transcoded for browser compatibility and smaller downloads, so those outputs are lossy. To regenerate the Bodycam copy after updating its original, run `node scripts/optimize-videos.mjs --only=clips/bodycam.mp4 --copy-only`; this path does not require FFmpeg. For transcoded clips, install FFmpeg and run `node scripts/optimize-videos.mjs`, or select individual sources with `--only=clips/fp-game.mp4`. `BTG_VIDEO_ENCODER=h264_nvenc` enables NVIDIA hardware decoding and encoding. If replacing a source with a different codec or bitrate, update the script's `copyClips` set accordingly. Keep optimized copies in Git LFS and deploy them with the build. Since the server may cache video URLs for a long time, use a new URL or purge the cache when replacing an existing optimized clip.
+The presentation uses 1080p-or-smaller, 30 fps H.264/AAC fast-start files from `assets/video/presentation/`. The original clips and previous optimized copies are retained in the repository but excluded from the build. Generate these copies with FFmpeg using `node scripts/prepare-presentation-videos.mjs` (set `FFMPEG` to the executable path if necessary). To regenerate individual files, pass their filenames, e.g. `node scripts/prepare-presentation-videos.mjs "fp-game.mp4"`. The script preserves each input's full duration and audio, and re-encodes for streaming; inspect replaced footage before presenting. These files are tracked with Git LFS. After cloning or pulling, run `git lfs pull` before building. The build checks referenced assets and rejects missing files and unresolved LFS pointers. Built script, stylesheet, and video URLs include content-derived versions so changed files are requested after deployment.
 
 New slide artwork is served as pixel-identical lossless WebP, with its PNG sources retained in the repository and omitted from `dist/`. The social share JPEG uses lossless Huffman optimization.
 
-For a VPS deployment, serve the built `dist/` directory over HTTPS with correct video MIME types, byte-range support (`206 Partial Content`), and suitable caching. Test the actual deployed URL with a cold browser cache and the presentation venue's connection. The local preview server is for development and its cache settings do not configure the VPS.
+For a VPS deployment, install Git LFS, pull the complete repository and LFS objects, run `npm ci` and `npm run build`, and serve the resulting `dist/` directory over HTTPS. Deploy the entire build together; do not serve the source tree or copy only the HTML. Configure the web server to revalidate `index.html`, serve video as `video/mp4`, support byte ranges, and cache versioned assets. Purge any CDN cache that ignores query strings. The local preview server does not configure the VPS.
+
+After deploying, run `node scripts/check-deployment.mjs https://dm-dec.arjunc.com/` from a computer that can reach the site. It checks the app files and requests the first byte range of each video, catching missing files, LFS pointers, incorrect MIME types and servers without range support. Then rehearse the entire presentation in Chrome on the actual Mac, including forward/back navigation, every clip, fullscreen, audio and Meet screen sharing, with a cold cache and the venue connection. This check does not measure video quality or guarantee playback. For a backup, keep a tested local copy served by `npm run preview` and a copy of the speaker script available.
 
 ## Controls
 
