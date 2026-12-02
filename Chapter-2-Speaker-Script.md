@@ -1,6 +1,6 @@
 # Chapter 2: Psychology at Play
 
-This script follows the presentation's displayed slide numbers. The Ghost of Tsushima example links to footage online; the other examples use local gameplay clips.
+This script follows the presentation's displayed slide numbers and uses local gameplay clips.
 
 ## Introduction
 
@@ -42,17 +42,17 @@ Friction can serve the experience when it creates a meaningful choice. The same 
 
 *Play the clip; the player reaches the save station around 0:50. Point out the time spent exposed.*
 
-## Slide 11 — Navigation Through the Environment
+## Slide 11 — Perception Shapes Experience
 
-**UX terms:** Wayfinding, environmental cues, in-world interface.
+**UX terms:** Perception, familiar cues, realism and comfort.
 
-In Ghost of Tsushima, the player selects a destination and the wind moves through the landscape to show the way.
+In Bodycam, camera movement, lighting and image effects echo body-camera footage, shaping how players perceive a digital environment.
 
-This is wayfinding: helping someone understand where to go. Instead of relying on a persistent arrow, the game uses environmental cues, including wind and foliage, to communicate direction. The guidance fits the world the player is already looking at.
+Familiar visual cues can make the world feel believable. The visual treatment also involves trade-offs in performance and player comfort.
 
-The UX lesson is to put guidance where people are already paying attention, in a form that fits the experience.
+The UX lesson is to consider how visual choices shape the experience alongside their practical effects.
 
-*Play the Guiding Wind footage and point out the moving landscape.*
+*Play the clip and point out the movement through the environment and the camera effect.*
 
 ## Slide 12 — Designing an Emotional Pause
 

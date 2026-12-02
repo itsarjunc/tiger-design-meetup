@@ -4,6 +4,10 @@
   const sources = Array.isArray(window.BTG_SOURCES) ? window.BTG_SOURCES : [];
   const chapterEntries = [];
   slides.forEach((item, index) => {
+    if (item.id === 'closing') {
+      chapterEntries.push({ name: 'THE END', code: '', startIndex: index, standalone: true });
+      return;
+    }
     const name = item.chapter || item.section || 'Opening';
     const lastChapter = chapterEntries.at(-1);
     if (lastChapter?.name === name) return;
@@ -104,6 +108,10 @@
   let pendingMetricEntrance = null;
   let pendingLoadingEntrance = null;
   let slideEntranceTargets = [];
+  let closingTimeline = null;
+  let closingVideoActive = false;
+  let closingVideoEvents = null;
+  let closingBackgroundAudioEnabled = false;
   let gtaClipHiddenPath = '';
   let gtaClipFullPath = '';
   let loadingTipIndex = 0;
@@ -182,6 +190,7 @@
   function slideHash(index) {
     const slide = slides[index];
     if (!slide) return '';
+    if (slide.id === 'closing') return '#the-end';
     const id = slide.number ? `slide-${slide.number}` : slide.id || `moment-${String(index + 1).padStart(2, '0')}`;
     return `#${encodeURIComponent(id)}`;
   }
@@ -189,6 +198,10 @@
   function slideIndexFromUrl() {
     const id = urlHashId();
     if (!id) return null;
+    if (id === 'slide-14') {
+      const closingIndex = slides.findIndex((slide) => slide.id === 'closing');
+      return closingIndex < 0 ? null : closingIndex;
+    }
     const index = slides.findIndex((slide, slideIndex) => slideHash(slideIndex).slice(1) === id);
     return index < 0 ? null : index;
   }
@@ -356,6 +369,12 @@
     soundOn = Boolean(value);
     syncPreferenceControls();
     gtaIntroVideo.muted = !soundOn;
+    $('closing-video').muted = !soundOn;
+    const closingBackgroundVideo = $('closing-background-video');
+    closingBackgroundVideo.muted = !soundOn || !closingBackgroundAudioEnabled;
+    if (closingBackgroundAudioEnabled && closingBackgroundVideo.paused && experience.classList.contains('experience--closing')) {
+      closingBackgroundVideo.play().catch(() => {});
+    }
     if (soundOn && !wasOn) {
       startIntroMedia();
       if (isLoading && openingTransitionVideo) startOpeningVideoAudio(openingTransitionVideo);
@@ -396,7 +415,7 @@
   }
 
   function shouldPlayBackgroundMusic() {
-    return gameStarted && soundOn && !backgroundMusicSuppressed && !gameplayVideoIsPlaying();
+    return gameStarted && soundOn && !backgroundMusicSuppressed && !experience.classList.contains('experience--closing') && !gameplayVideoIsPlaying();
   }
 
   function primeBackgroundMusic() {
@@ -689,6 +708,10 @@
 
   // Keep the media elements, not just their URLs, so their buffers can be reused.
   function prepareUpcomingVideos(index = current) {
+    if (slides[index + 1]?.visual?.type === 'closing') {
+      $('closing-video').preload = 'auto';
+      $('closing-background-video').preload = 'auto';
+    }
     const currentClips = new Set(slideVideoSources(slides[index]));
     const clips = [...new Set([...currentClips, ...slideVideoSources(slides[index + 1])])];
     const wanted = new Set(clips);
@@ -1224,6 +1247,13 @@
       return;
     }
     chapterEntries.forEach((chapter, index) => {
+      if (chapter.standalone) {
+        const option = makeElement('button', 'chapter-switcher__option chapter-switcher__option--standalone', chapter.name);
+        option.type = 'button';
+        option.dataset.slideIndex = String(chapter.startIndex);
+        menu.append(option);
+        return;
+      }
       const group = makeElement('section', 'chapter-switcher__group');
       const heading = makeElement('div', 'chapter-switcher__group-heading');
       heading.append(
@@ -1252,9 +1282,9 @@
     const chapterIndex = chapterEntries.findIndex((entry) => entry.name === name);
     const chapter = chapterEntries[chapterIndex];
     if (!chapter) return;
-    $('chapter-tag').textContent = `${chapter.code}:`;
+    $('chapter-tag').textContent = chapter.code ? `${chapter.code}:` : '';
     $('chapter-name').textContent = chapter.name;
-    $('chapter-select').setAttribute('aria-label', `Choose a chapter. Current: ${chapter.code}, ${chapter.name}`);
+    $('chapter-select').setAttribute('aria-label', `Choose a chapter. Current: ${[chapter.code, chapter.name].filter(Boolean).join(', ')}`);
     $('chapter-menu').querySelectorAll('.chapter-switcher__option').forEach((option) => {
       if (Number(option.dataset.slideIndex) === current) option.setAttribute('aria-current', 'page');
       else option.removeAttribute('aria-current');
@@ -1326,8 +1356,9 @@
       .to(chevron, { rotation: 0, duration: .18, ease: 'power2.inOut' }, 0);
   }
 
-  function render(index, launchBeat = false, deferMetricCounters = false, preserveChapterTransition = false, entranceDelay = 0) {
+  function render(index, launchBeat = false, deferMetricCounters = false, preserveChapterTransition = false, entranceDelay = 0, playClosingVideo = false) {
     if (!slides.length) return;
+    clearClosingEntrance();
     if (!preserveChapterTransition) clearChapterTransition();
     pendingLoadingEntrance = null;
     const deferLoadingEntrance = isLoading || (chapterTransitionActive && preserveChapterTransition);
@@ -1362,6 +1393,8 @@
     experience.classList.toggle('experience--esports-bg', item.number === '03');
     experience.classList.toggle('experience--nfs-bg', item.number === '01');
     experience.classList.toggle('experience--gta-bg', item.number === '02');
+    experience.classList.toggle('experience--closing', item.visual?.type === 'closing');
+    syncBackgroundMusic(.25);
     slideNode.classList.toggle('slide--metrics', ['metrics', 'launch-scale', 'launch-showcase'].includes(item.visual?.type));
     slideNode.classList.toggle('slide--esports-bg', item.number === '03');
     slideNode.classList.toggle('slide--launch-sequence', item.visual?.type === 'launch-sequence');
@@ -1373,6 +1406,9 @@
     slideNode.classList.toggle('slide--game-ux', item.visual?.type === 'game-ux');
     slideNode.classList.toggle('slide--game-ux-backdrop', Boolean(item.visual?.backdrop));
     slideNode.classList.toggle('slide--mood-carousel', item.visual?.type === 'mood-carousel');
+    slideNode.classList.toggle('slide--closing', item.visual?.type === 'closing');
+    $('closing-background').hidden = item.visual?.type !== 'closing';
+    $('closing-menu').hidden = item.visual?.type !== 'closing';
     slideNode.classList.toggle('slide--chapter-content', current >= 3);
     slideNode.classList.toggle('slide--has-notice', Boolean(item.contentNotice));
     $('slide-title').textContent = item.visual?.type === 'effort-cards'
@@ -1382,7 +1418,7 @@
     slideNode.querySelector('.game-ux__intro')?.remove();
     if (item.visual?.type === 'game-ux' && item.visual.backdrop && item.visual.examples?.[0]?.description) {
       const intro = makeElement('div', 'game-ux__intro');
-      intro.append(makeElement('p', 'game-ux__lead', item.visual.examples[0].description));
+      intro.append(makeElement('p', 'game-ux__lead', item.visual.examples[0].question || item.visual.examples[0].description));
       $('slide-title').after(intro);
     }
     syncChapterSwitcher(item);
@@ -1425,8 +1461,15 @@
     openingCues.classList.toggle('opening-cues--pending', item.number === '01' && isLoading);
     const startVisualAnimations = drawVisual(item.visual || {}, deferMetricCounters, deferLoadingEntrance);
     if (!isLoading) prepareUpcomingVideos(current);
+    if (item.visual?.type === 'closing') startClosingBackground(!playClosingVideo || deferLoadingEntrance);
     if (changed && previous?.number === '01') fadeOutOpeningVideoAudio(.25, slideNode.querySelector('.opening-video'));
-    if (window.gsap && !reducedMotion) {
+    if (item.visual?.type === 'closing' && playClosingVideo && !deferLoadingEntrance) {
+      const closingElements = [$('slide-title'), ...body.children, $('closing-menu')];
+      slideEntranceTargets = closingElements;
+      window.gsap?.set(slideNode, { autoAlpha: 1, clearProps: 'transform' });
+      closingElements.forEach((element) => { element.style.visibility = 'hidden'; });
+      startClosingVideo(closingElements);
+    } else if (window.gsap && !reducedMotion) {
       const type = item.visual?.type;
       const visualTargets = {
         'opening-video': ['.opening-video'],
@@ -1448,7 +1491,15 @@
         ...(type !== 'opening-video' ? (visualTargets[type] || []).flatMap((selector) => [...slideNode.querySelectorAll(selector)]) : [])
       ].filter(Boolean);
       window.gsap.set(slideNode, { autoAlpha: 1, x: 0, y: 0, clearProps: 'transform' });
-      if (deferLoadingEntrance) {
+      if (type === 'closing') {
+        const closingElements = [$('slide-title'), ...body.children, $('closing-menu')];
+        slideEntranceTargets = closingElements;
+        window.gsap.set($('closing-background'), { scale: 1.04 });
+        window.gsap.set(closingElements, { autoAlpha: 0, y: 22 });
+        const startClosing = () => animateClosingEntrance(closingElements, entranceDelay);
+        if (deferLoadingEntrance) pendingLoadingEntrance = startClosing;
+        else startClosing();
+      } else if (deferLoadingEntrance) {
         window.gsap.set(entranceElements, { autoAlpha: 0, y: -18 });
         slideEntranceTargets = entranceElements;
         pendingLoadingEntrance = () => {
@@ -1491,6 +1542,119 @@
     });
   }
 
+  function clearClosingEntrance() {
+    closingTimeline?.kill();
+    closingTimeline = null;
+    closingVideoEvents?.abort();
+    closingVideoEvents = null;
+    const video = $('closing-video');
+    video.pause();
+    video.volume = 1;
+    $('closing-game-badge').hidden = true;
+    const backgroundVideo = $('closing-background-video');
+    backgroundVideo.pause();
+    backgroundVideo.muted = true;
+    closingBackgroundAudioEnabled = false;
+    $('closing-video-wrap').hidden = true;
+    if (window.gsap) window.gsap.set([$('closing-background'), $('closing-video-wrap'), video], { clearProps: 'opacity,visibility,transform,clipPath' });
+    if (closingVideoActive) {
+      slideEntranceTargets.forEach((element) => element.style.removeProperty('visibility'));
+      closingVideoActive = false;
+      backgroundMusicSuppressed = false;
+      syncBackgroundMusic(.25);
+    }
+  }
+
+  function startClosingBackground(withAudio) {
+    const video = $('closing-background-video');
+    closingBackgroundAudioEnabled = withAudio;
+    video.volume = .02;
+    video.muted = !soundOn || !withAudio;
+    try { video.currentTime = 0; } catch { /* Playback starts at the beginning when ready. */ }
+    video.play().catch(() => {
+      // Some browsers require a gesture for audio; keep the visual moving.
+      if (!experience.classList.contains('experience--closing')) return;
+      video.muted = true;
+      video.play().catch(() => {});
+    });
+  }
+
+  function startClosingVideo(elements) {
+    const video = $('closing-video');
+    const wrap = $('closing-video-wrap');
+    const controller = new AbortController();
+    closingVideoEvents = controller;
+    closingVideoActive = true;
+    backgroundMusicSuppressed = true;
+    syncBackgroundMusic(.25);
+    video.muted = !soundOn;
+    video.volume = 1;
+    // Cover the end artwork immediately, including while the video buffers.
+    wrap.hidden = false;
+    if (window.gsap && !reducedMotion) window.gsap.set(video, { clipPath: 'inset(0 100% 0 0)' });
+    try { video.currentTime = 0; } catch { /* Playback starts from the beginning when ready. */ }
+
+    const finish = () => {
+      if (!closingVideoActive || controller.signal.aborted) return;
+      controller.abort();
+      video.pause();
+      $('closing-game-badge').hidden = true;
+      video.volume = 1;
+      closingBackgroundAudioEnabled = true;
+      $('closing-background-video').muted = !soundOn;
+      backgroundMusicSuppressed = false;
+      syncBackgroundMusic(.4);
+      if (!window.gsap || reducedMotion) {
+        wrap.hidden = true;
+        elements.forEach((element) => { element.style.visibility = ''; });
+        closingVideoActive = false;
+        return;
+      }
+      window.gsap.set(elements, { autoAlpha: 0, y: 22 });
+      closingTimeline = window.gsap.timeline({ onComplete: () => {
+        wrap.hidden = true;
+        window.gsap.set([wrap, video, ...elements], { clearProps: 'opacity,visibility,transform,clipPath' });
+        closingVideoActive = false;
+        closingTimeline = null;
+      } });
+      closingTimeline
+        .to(elements, { autoAlpha: 1, y: 0, duration: .65, stagger: .16, ease: 'power3.out' }, 0)
+        .to(wrap, { autoAlpha: 0, duration: 1.8, ease: 'power2.inOut' }, .8);
+    };
+    video.addEventListener('playing', () => {
+      if (!closingVideoActive || controller.signal.aborted) return;
+      $('closing-game-badge').hidden = false;
+      const fadeAudio = () => {
+        if (controller.signal.aborted || !closingVideoActive) return;
+        if (Number.isFinite(video.duration)) video.volume = Math.max(0, Math.min(1, (video.duration - video.currentTime) / 1.5));
+        requestAnimationFrame(fadeAudio);
+      };
+      requestAnimationFrame(fadeAudio);
+      if (window.gsap && !reducedMotion) {
+        closingTimeline = window.gsap.fromTo(video, { clipPath: 'inset(0 100% 0 0)' }, {
+          clipPath: 'inset(0 0% 0 0)', duration: .9, ease: 'power3.inOut',
+          onComplete: () => { closingTimeline = null; }
+        });
+      }
+    }, { once: true, signal: controller.signal });
+    video.addEventListener('ended', finish, { once: true, signal: controller.signal });
+    video.addEventListener('error', finish, { once: true, signal: controller.signal });
+    video.play().catch(finish);
+    closingVideoEvents.finish = finish;
+  }
+
+  function animateClosingEntrance(elements, delay = 0) {
+    const gsap = window.gsap;
+    if (!gsap || reducedMotion) return;
+    closingTimeline = gsap.timeline({ delay, onComplete: () => {
+      gsap.set([$('closing-background'), ...elements], { clearProps: 'opacity,visibility,transform,clipPath' });
+      closingTimeline = null;
+    } });
+    closingTimeline
+      .to($('closing-background'), { scale: 1, duration: 1.35, ease: 'power2.out' }, 0)
+      .to(elements, { autoAlpha: 1, y: 0, duration: .65, stagger: .16, ease: 'power3.out' }, .12);
+  }
+
   function makeMaterialIcon(name, className = 'material-icon') {
     const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     icon.setAttribute('class', className);
@@ -1521,7 +1685,7 @@
     gameUxCleanup = null;
     slot.querySelectorAll('video').forEach((video) => video.pause());
     slot.replaceChildren();
-    const isGroupedVisual = ['launch-sequence', 'launch-scale', 'launch-showcase', 'effort-cards', 'game-type-cards', 'camera-cards', 'mood-carousel', 'game-ux'].includes(visual.type);
+    const isGroupedVisual = ['launch-sequence', 'launch-scale', 'launch-showcase', 'effort-cards', 'game-type-cards', 'camera-cards', 'mood-carousel', 'game-ux', 'closing'].includes(visual.type);
     slot.setAttribute('role', isGroupedVisual ? 'group' : 'img');
     slot.setAttribute('aria-label', visual.alt || 'Original visual graphic.');
     const isLaunchSequence = visual.type === 'launch-sequence';
@@ -1650,7 +1814,7 @@
       case 'launch-showcase': {
         const layout = makeElement('div', 'launch-showcase__layout');
         const data = makeElement('section', 'launch-showcase__data');
-        data.setAttribute('aria-label', 'Launch sales and development-budget estimates');
+        data.setAttribute('aria-label', 'Estimated budgets and reported sales');
         const games = makeElement('div', 'launch-showcase__games');
 
         visual.games.forEach((game) => {
@@ -1666,12 +1830,9 @@
           game.kpis.forEach((kpi) => {
             const row = makeElement('div', 'launch-showcase__kpi');
             const value = makeElement('div', 'launch-showcase__kpi-value', kpi.value);
-            row.append(
-              makeElement('div', 'launch-showcase__kpi-label', kpi.label),
-              value,
-              makeElement('div', 'launch-showcase__kpi-detail', kpi.detail)
-            );
-            row.setAttribute('aria-label', `${kpi.label}: ${kpi.value}. ${kpi.detail}`);
+            row.append(makeElement('div', 'launch-showcase__kpi-label', kpi.label), value);
+            if (kpi.detail) row.append(makeElement('div', 'launch-showcase__kpi-detail', kpi.detail));
+            row.setAttribute('aria-label', `${kpi.label}: ${kpi.value}${kpi.detail ? `. ${kpi.detail}` : ''}`);
             showcaseKpis.push({ row, value, text: kpi.value });
             card.append(row);
           });
@@ -1786,8 +1947,38 @@
             video.setAttribute('aria-label', `${example.game} gameplay example`);
           }
           const copy = makeElement('div', 'game-ux__copy');
+          if (example.takeawayCards?.length) {
+            const revealButton = makeElement('button', 'text-button game-ux__reveal', 'REVEAL TAKEAWAY');
+            revealButton.type = 'button';
+            revealButton.setAttribute('aria-expanded', 'false');
+            const cards = makeElement('ul', 'game-ux__takeaway-cards');
+            cards.id = `takeaway-cards-${current}`;
+            cards.hidden = true;
+            cards.tabIndex = -1;
+            cards.setAttribute('aria-label', 'Takeaway cards');
+            revealButton.setAttribute('aria-controls', cards.id);
+            example.takeawayCards.forEach((item) => {
+              const card = makeElement('li', 'game-ux__takeaway-card');
+              card.append(makeElement('h3', 'game-ux__takeaway-title', item.title), makeElement('p', 'game-ux__takeaway-description', item.description));
+              cards.append(card);
+            });
+            revealButton.addEventListener('click', () => {
+              cards.hidden = false;
+              revealButton.hidden = true;
+              revealButton.setAttribute('aria-expanded', 'true');
+              if (window.gsap && !reducedMotion) {
+                window.gsap.fromTo(cards.children, { autoAlpha: 0, y: 16 }, {
+                  autoAlpha: 1, y: 0, duration: .45, stagger: .12,
+                  ease: 'power2.out', clearProps: 'opacity,visibility,transform'
+                });
+              }
+              cards.focus({ preventScroll: true });
+              $('live-message').textContent = `Takeaways revealed: ${example.takeawayCards.map((item) => item.title).join(', ')}.`;
+            });
+            copy.append(revealButton, cards);
+          }
           if (!visual.backdrop) copy.append(makeElement('span', 'game-ux__game', example.game), makeElement('p', 'game-ux__description', example.description));
-          if (example.points?.length) {
+          if (example.points?.length && !example.takeawayCards?.length) {
             copy.append(makeElement('h3', 'game-ux__points-heading', example.pointsHeading || (visual.backdrop ? 'HOW IT’S DONE' : 'WHAT TO NOTICE / HOW TO USE IT')));
             const points = makeElement('ul', 'game-ux__points');
             example.points.forEach((point) => points.append(makeElement('li', '', point)));
@@ -1812,6 +2003,8 @@
         });
         break;
       }
+      case 'closing':
+        break;
       case 'spotlight': {
         const value = makeElement('div', 'spotlight__value', visual.value);
         addCounter(value, visual.value, counters);
@@ -3285,14 +3478,12 @@
     sourcesOpen = false;
     sourcesPanel.hidden = true;
     sourcesShade.hidden = true;
-    $('sources-toggle').setAttribute('aria-expanded', 'false');
   }
 
   function toggleSources(force = !sourcesOpen) {
     sourcesOpen = force;
     sourcesPanel.hidden = !sourcesOpen;
     sourcesShade.hidden = !sourcesOpen;
-    $('sources-toggle').setAttribute('aria-expanded', String(sourcesOpen));
     if (sourcesOpen) clearRevealTimer();
     else scheduleRevealAdvance();
     tick();
@@ -3749,11 +3940,13 @@
       if (userButton) tick();
       return;
     }
-    render(current + delta);
+    const playClosing = !skipVideo && delta > 0 && slides[current + delta]?.id === 'closing';
+    render(current + delta, false, false, false, 0, playClosing);
     if (userButton && before !== current) tick();
   }
 
   function skipAhead() {
+    if (closingVideoActive) { closingVideoEvents?.finish?.(); return true; }
     if (settingsPanel.open || (!experience.hidden && helpOpen)) return false;
     if (chapterTransitionActive) { finishChapterTransition(); return true; }
     if (showcaseSequenceActive) return skipShowcaseSequence();
@@ -3771,6 +3964,7 @@
 
   function showIntroScreen(updateUrl = false, userAction = false) {
     if (isLoading || isGtaTransitioning) return false;
+    clearClosingEntrance();
     clearChapterTransition();
     if (!launch.hidden && experience.hidden && disclaimerFlow.hidden) {
       if (updateUrl) syncIntroUrl('replace');
@@ -3918,7 +4112,6 @@
   $('chapter-switcher').addEventListener('focusout', (event) => {
     if (chapterDropdownOpen && !event.currentTarget.contains(event.relatedTarget)) setChapterDropdownOpen(false);
   });
-  $('sources-toggle').addEventListener('click', () => toggleSources());
   $('sources-close').addEventListener('click', () => toggleSources(false));
   $('sources-shade').addEventListener('click', () => toggleSources(false));
   $('help-toggle').addEventListener('click', () => toggleHelp());
@@ -3932,6 +4125,7 @@
     event.preventDefault();
     showIntroScreen(true, true);
   });
+  $('closing-menu').addEventListener('click', () => showIntroScreen(true, true));
 
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;

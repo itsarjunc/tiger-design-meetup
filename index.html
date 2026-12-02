@@ -5,12 +5,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#171717">
     <meta name="description" content="Beyond the Game — The UX, Psychology & Design Behind Video Games">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Beyond the Game">
+    <meta property="og:title" content="Beyond the Game">
+    <meta property="og:description" content="Explore the UX, psychology and design behind video games in an interactive presentation.">
+    <meta property="og:url" content="https://dm-dec.arjunc.com/">
+    <meta property="og:image" content="https://dm-dec.arjunc.com/assets/images/social/og-1920.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1920">
+    <meta property="og:image:height" content="1080">
+    <meta property="og:image:alt" content="Beyond the Game: Design Behind Video Games, presented by Arjun C, with an illustrated group of game characters.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Beyond the Game">
+    <meta name="twitter:description" content="Explore the UX, psychology and design behind video games in an interactive presentation.">
+    <meta name="twitter:image" content="https://dm-dec.arjunc.com/assets/images/social/og-1920.png">
+    <meta name="twitter:image:alt" content="Beyond the Game: Design Behind Video Games, presented by Arjun C, with an illustrated group of game characters.">
     <title>Beyond the Game — Interactive Experience</title>
     <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg">
-    <link rel="stylesheet" href="./styles.css?v=6">
+    <link rel="stylesheet" href="./styles.css?v=24">
     <script defer src="./vendor/gsap.min.js"></script>
-    <script defer src="./deck.js"></script>
-    <script defer src="./app.js?v=6"></script>
+    <script defer src="./deck.js?v=7"></script>
+    <script defer src="./app.js?v=21"></script>
   </head>
   <body>
     <main class="app" id="app">
@@ -110,7 +125,7 @@
               <section class="credits-roll__section"><h3>Presented by</h3><p class="credits-roll__featured">ARJUN C</p></section>
               <section class="credits-roll__section"><h3>Game footage &amp; imagery</h3><ul class="credits-roll__list"><li>SUPER MARIO BROS.</li><li>GRAND THEFT AUTO V &amp; VI</li><li>VALORANT</li><li>ASSASSIN’S CREED SHADOWS</li><li>ERIKSHOLM: THE STOLEN DREAM</li><li>PRINCE OF PERSIA: THE LOST CROWN</li><li>CALL OF DUTY: MODERN WARFARE 4</li><li>FORZA HORIZON 6</li><li>EA SPORTS FC</li><li>TEMPEST RISING</li><li>SACKBOY: A BIG ADVENTURE</li><li>DEAD SPACE</li><li>PRAGMATA</li><li>BATTLEFIELD 3</li><li>MARVEL’S SPIDER-MAN 2</li><li>DEAD SPACE 2</li><li>ALIEN: ISOLATION</li><li>GHOST OF TSUSHIMA</li><li>THE LAST OF US PART I</li><li>A PLAGUE TALE: INNOCENCE</li></ul><p class="credits-roll__note">Game titles identify the works shown. Original recording and image creators are not documented for all local media.</p></section>
               <section class="credits-roll__section"><h3>Esports footage</h3><ul class="credits-roll__list"><li>LEAGUE OF LEGENDS WORLDS 2025 OPENING CEREMONY</li><li>CHRISSY COSTANZA</li><li>COUNTER-STRIKE 2 · IEM KATOWICE 2025 GRAND FINAL</li><li>VITALITY VS SPIRIT</li></ul><p class="credits-roll__note">Original footage sources are not documented in the project.</p></section>
-              <section class="credits-roll__section"><h3>Audio &amp; visual assets</h3><ul class="credits-roll__list"><li>TITLE SCREEN VIDEO</li><li>WELCOME AND BACKGROUND MUSIC</li><li>INTERFACE SOUNDS</li><li>GAME COVERS AND BACKGROUNDS</li><li>ILLUSTRATIONS AND GENERATED VISUALS</li></ul><p class="credits-roll__note">Creator and source details for these locally supplied assets are not documented in the project.</p></section>
+              <section class="credits-roll__section"><h3>Audio &amp; visual assets</h3><ul class="credits-roll__list"><li>TITLE SCREEN VIDEO</li><li><a href="https://www.youtube.com/watch?v=RMNjO-rFGX4" target="_blank" rel="noopener noreferrer">END SCREEN VIDEO · WATCH ON YOUTUBE</a></li><li>WELCOME AND BACKGROUND MUSIC</li><li>INTERFACE SOUNDS</li><li>GAME COVERS AND BACKGROUNDS</li><li>ILLUSTRATIONS AND GENERATED VISUALS</li></ul><p class="credits-roll__note">Creator and source details for other locally supplied assets are not documented in the project.</p></section>
               <section class="credits-roll__section"><h3>Design &amp; technology</h3><p>BATTLEFIELD 6 TYPEFACES · ELECTRONIC ARTS</p><p>MATERIAL ICONS · GOOGLE</p><p>GSAP · GREENSTOCK</p><p><a href="https://www.cursors-4u.com/" target="_blank" rel="noopener noreferrer">CURSORS-4U · GTA VI NIGHT DRIVE CURSOR SET</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p><p><a href="./assets/images/chrome-dino-license.txt" target="_blank" rel="noopener noreferrer">CHROMIUM DINOSAUR SPRITES · THE CHROMIUM AUTHORS · LICENSE</a></p></section>
               <section class="credits-roll__section" id="credits-references"><h3>References &amp; source notes</h3><p class="credits-roll__note">Research references and documented footage links used in the experience.</p><div id="credits-reference-list"></div></section>
               <div class="credits-roll__end"><p>THANK YOU FOR PLAYING</p><span>BEYOND THE GAME</span></div>
@@ -184,7 +199,6 @@
             <nav class="chapter-switcher__menu" id="chapter-menu" aria-label="Choose a chapter" hidden></nav>
           </div>
           <div class="topbar__tools" aria-label="Experience tools">
-            <button class="icon-button" id="sources-toggle" type="button" aria-expanded="false" aria-controls="sources-panel" aria-label="Show sources and fact-check notes" title="Sources"><svg class="material-icon" aria-hidden="true"><use href="./assets/icons/material-icons.svg#menu_book"/></svg></button>
             <button class="icon-button" id="sound-toggle" type="button" aria-pressed="true" aria-label="Turn sound off" title="Mute sound"><svg class="material-icon" aria-hidden="true"><use id="sound-icon" href="./assets/icons/material-icons.svg#volume_up"/></svg></button>
             <button class="icon-button" id="help-toggle" type="button" aria-expanded="false" aria-controls="help-panel" aria-label="Show keyboard controls" title="Controls (?)"><svg class="material-icon" aria-hidden="true"><use href="./assets/icons/material-icons.svg#help"/></svg></button>
             <button class="icon-button" id="fullscreen-toggle" type="button" aria-label="Enter fullscreen" aria-pressed="false" title="Enter fullscreen"><svg class="material-icon" aria-hidden="true"><use id="fullscreen-icon" href="./assets/icons/material-icons.svg#fullscreen"/></svg></button>
@@ -201,12 +215,20 @@
               <p class="empty-state__sub">Controls are ready. Use <kbd>?</kbd> to view them.</p>
             </div>
             <article class="slide" id="slide" hidden>
+              <div class="closing__background" id="closing-background" aria-hidden="true" hidden>
+                <video class="closing__background-video" id="closing-background-video" src="./assets/video/clips/end-screen.mp4" preload="metadata" loop playsinline tabindex="-1"></video>
+              </div>
+              <div class="closing__video-wrap" id="closing-video-wrap" aria-hidden="true" hidden>
+                <video class="closing__video" id="closing-video" preload="metadata" playsinline tabindex="-1" src="./assets/video/optimized/end-quote-10-22.mp4"></video>
+                <span class="closing__game-badge" id="closing-game-badge" hidden>GAME: HALO INFINITE</span>
+              </div>
               <div class="slide__visual" id="slide-visual"></div>
               <div class="slide__copy">
                 <p class="content-notice" id="content-notice" hidden></p>
                 <h2 id="slide-title"></h2>
                 <div class="slide__body" id="slide-body"></div>
                 <ul class="opening-cues" id="opening-cues" aria-label="Things that make a game memorable" hidden></ul>
+                <button class="button button--secondary closing__menu" id="closing-menu" type="button" hidden>Back to main menu</button>
               </div>
             </article>
           </div>

@@ -153,9 +153,15 @@ for (const slide of slides) {
   if (slide.number && Number(slide.number) >= 6) slide.number = String(Number(slide.number) + 1).padStart(2, '0');
 }
 slides.splice(cameraIndex + 1, 0, { id: 'game-objectives', number: '06', ...slideContent['game-objectives'], citations: [], creditLinks: [] });
+slides.push({ id: 'closing', number: '14', title: 'THE GAME ENDS.\nTHE FEELING STAYS.', body: ['Games are always communicating with the player, guiding them toward what comes next and shaping a story they carry with them.'], visual: { type: 'closing' }, citations: [], creditLinks: [] });
 
 // The mood moment closes Chapter 01; Chapter 02 begins with slide 08.
 slides.forEach((slide, index) => {
+  if (slide.id === 'closing') {
+    slide.chapter = 'THE END';
+    slide.section = 'THE END';
+    return;
+  }
   const psychologyChapter = index >= 7;
   slide.chapter = psychologyChapter ? 'PSYCHOLOGY AT PLAY' : 'ALTERNATE WORLDS';
   slide.section = psychologyChapter ? 'CHAPTER 02 - PSYCHOLOGY AT PLAY' : 'CHAPTER 01 - ALTERNATE WORLDS';
@@ -166,8 +172,29 @@ await mkdir(path.join(output, 'vendor'), { recursive: true });
 const skipFinderMetadata = (source) => path.basename(source) !== '.DS_Store';
 await cp(path.join(root, 'fonts'), path.join(output, 'fonts'), { recursive: true, filter: skipFinderMetadata });
 const sourceVideoDirs = new Set(['clips', 'library'].map((name) => path.resolve(root, 'assets', 'video', name)));
-const runtimeAsset = (source) => skipFinderMetadata(source) && !sourceVideoDirs.has(path.resolve(source));
+const losslessWebpSources = new Set([
+  'assets/images/backgrounds/bodycam-illustrated-v2.png',
+  'assets/images/effort/build-v2.png',
+  'assets/images/effort/imagine-v2.png',
+  'assets/images/effort/performance-v2.png',
+  'assets/images/effort/test-v2.png'
+].map((asset) => path.resolve(root, asset)));
+// Keep the original PNGs in the source tree, but ship only their pixel-identical WebP copies.
+const sourceOnlyAssets = new Set([
+  ...losslessWebpSources,
+  'assets/images/backgrounds/bodycam-illustrated.png',
+  'assets/images/backgrounds/end-screen-valorant.png',
+  'assets/images/og.png',
+  'assets/video/optimized/bodycam.mp4'
+].map((asset) => path.resolve(root, asset)));
+// Unreferenced image drafts and the full Bodycam source copy stay out of the production bundle.
+const runtimeAsset = (source) => skipFinderMetadata(source)
+  && !sourceVideoDirs.has(path.resolve(source))
+  && !sourceOnlyAssets.has(path.resolve(source));
 await cp(path.join(root, 'assets'), path.join(output, 'assets'), { recursive: true, filter: runtimeAsset });
+// The end-screen source is used directly at runtime; other source clips stay out of the build.
+await mkdir(path.join(output, 'assets/video/clips'), { recursive: true });
+await cp(path.join(root, 'assets/video/clips/end-screen.mp4'), path.join(output, 'assets/video/clips/end-screen.mp4'));
 for (const file of ['index.html', 'styles.css', 'app.js']) {
   await cp(path.join(root, file), path.join(output, file));
 }

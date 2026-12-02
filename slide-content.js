@@ -15,30 +15,30 @@ export const slideContent = {
   "02": {
     section: "CHAPTER 01 · ALTERNATE WORLDS",
     body: [],
-    citations: ["GTA launch and production estimates", "Miami-Dade promotion"],
+    citations: ["GTA launch figures", "Miami-Dade promotion"],
     visual: {
       type: "launch-showcase",
-      alt: "Game cards compare estimated budgets, pre-launch sales, and lifetime sales for GTA V and GTA VI beside gameplay footage.",
+      alt: "GTA V and GTA VI estimated development budgets, first-day sales and reported revenue beside gameplay footage.",
       revealStagger: 0.4,
       games: [
         {
-          name: "GTA V",
+          name: "GTA V (2013)",
           image: "./assets/images/covers/gta5-cover.jpg",
           imageAlt: "Grand Theft Auto V cover art",
           kpis: [
-            { label: "Estimated budget", value: "$137.5M", detail: "2013 analyst estimate \u00b7 not company-reported" },
-            { label: "Pre-launch sales", value: ">7M", detail: "VGChartz estimate \u00b7 worldwide copies" },
-            { label: "Lifetime sales", value: ">$9.5B", detail: "Fortune report \u00b7 May 2025 \u00b7 unconfirmed" }
+            { label: "EST. BUDGET", value: "$137.5M", detail: "Development · analyst estimate" },
+            { label: "DAY 1 SALES", value: "$800M+", detail: "Retail · company estimate · 2013" },
+            { label: "TOTAL REVENUE", value: "$9.5B+", detail: "Lifetime · reported May 2025" }
           ]
         },
         {
-          name: "GTA VI",
+          name: "GTA VI (2026)",
           image: "./assets/images/covers/gta6-cover.jpg",
           imageAlt: "Grand Theft Auto VI cover art",
           kpis: [
-            { label: "Estimated budget", value: "$1B\u2013$1.5B", detail: "Outside analyst range \u00b7 unconfirmed" },
-            { label: "Pre-launch sales", value: "~$2.36B", detail: "Sensor Tower estimate \u00b7 PS5 and Xbox" },
-            { label: "Lifetime sales", value: "~$4.7B", detail: "Alinea estimate \u00b7 first week \u00b7 Nov 2026" }
+            { label: "EST. BUDGET", value: "$1B–$1.5B", detail: "Development · analyst estimate" },
+            { label: "DAY 1 SALES", value: "$3.79B", detail: "Retail · company estimate · 2026" },
+            { label: "WEEK 1 SALES", value: "$4.7B", detail: "Alinea estimate · November 2026" }
           ]
         }
       ],
@@ -66,27 +66,27 @@ export const slideContent = {
     citations: ["AAA definition and timing", "Notre-Dame example"],
     visual: {
       type: "effort-cards", heading: "Effort Involved",
-      alt: "Four parts of game development: plan it, perform it, build it, and test it.",
+      alt: "Four parts of game development: imagine it, bring it to life, build the world, and play, test, repeat.",
       cards: [
         {
-          title: "PLAN IT",
-          description: "Turn the idea into rules, story, and a rough playable prototype.",
-          image: "./assets/images/effort/plan.png"
+          title: "IMAGINE IT",
+          description: "Decide the story, world, rules, and what the player can do.",
+          image: "./assets/images/effort/imagine-v2.webp"
         },
         {
-          title: "PERFORM IT",
-          description: "When actors are used, record their voices and movement for the game.",
-          image: "./assets/images/effort/perform.png"
+          title: "BRING IT TO LIFE",
+          description: "Capture voices, movement, and performances for the characters.",
+          image: "./assets/images/effort/performance-v2.webp"
         },
         {
-          title: "BUILD IT",
-          description: "Artists and programmers turn art, code, and performances into a playable world.",
-          image: "./assets/images/effort/build.png"
+          title: "BUILD THE WORLD",
+          description: "Turn art, code, animation, and sound into a world that responds.",
+          image: "./assets/images/effort/build-v2.webp"
         },
         {
-          title: "TEST IT",
-          description: "Testers replay the game, find problems, and help the team polish it.",
-          image: "./assets/images/effort/test.png"
+          title: "PLAY, TEST, REPEAT",
+          description: "Find what breaks, what confuses players, and what can feel better.",
+          image: "./assets/images/effort/test-v2.webp"
         }
       ]
     }
@@ -160,7 +160,7 @@ export const slideContent = {
     visual: {
       type: "game-ux", backdrop: true, pointsEntrance: true, alt: "Spider-Man 2 gameplay demonstrates contextual onboarding through control prompts.",
       examples: [
-        { game: "MARVEL’S SPIDER-MAN 2", description: "Teach a control at the moment the player needs it, inside the mission.", points: ["Notice the button prompt appearing beside the action.", "Introduce one action at a time, then give the player a chance to try it.", "Remove the hint once the player understands the control."], poster: "./assets/images/backgrounds/contextual-onboarding.png", video: "./assets/video/optimized/spider-man-2-controls-tutorials.mp4" }
+        { game: "MARVEL’S SPIDER-MAN 2", question: "How does the game teach the player what to do?", takeawayCards: [{"title": "RIGHT MOMENT", "description": "Show the control when the player needs it."}, {"title": "LEARN BY DOING", "description": "Let the player try the action immediately."}, {"title": "CLEAR FEEDBACK", "description": "Show what happens after the action."}], description: "Teach a control at the moment the player needs it, inside the mission.", points: ["Notice the button prompt appearing beside the action.", "Introduce one action at a time, then give the player a chance to try it.", "Remove the hint once the player understands the control."], poster: "./assets/images/backgrounds/contextual-onboarding.png", video: "./assets/video/optimized/spider-man-2-controls-tutorials.mp4" }
       ]
     }
   },
@@ -171,7 +171,7 @@ export const slideContent = {
     visual: {
       type: "game-ux", backdrop: true, alt: "A Dead Space 2 encounter introduces an explosive enemy through a scripted scene.",
       examples: [
-        { game: "DEAD SPACE 2", description: "A scripted encounter introduces an enemy’s danger through what the player sees and hears.", points: ["Notice the enemy’s appearance, sound and explosive behavior.", "Show the threat clearly before asking the player to respond to it later.", "Let the scene teach the danger through observation, with minimal text."], poster: "./assets/images/backgrounds/teach-on-the-fly.png", video: "./assets/video/optimized/dead-space-2-exploding-baby.mp4" }
+        { game: "DEAD SPACE 2", question: "What does the game teach us about this creature before we face it?", takeawayCards: [{"title": "NOTICE THE THREAT", "description": "Use appearance and sound to draw attention."}, {"title": "SHOW THE DANGER", "description": "Let the player see what the creature can do."}, {"title": "LEARN BY WATCHING", "description": "Give the player information to use later."}], description: "A scripted encounter introduces an enemy’s danger through what the player sees and hears.", points: ["Notice the enemy’s appearance, sound and explosive behavior.", "Show the threat clearly before asking the player to respond to it later.", "Let the scene teach the danger through observation, with minimal text."], poster: "./assets/images/backgrounds/teach-on-the-fly.png", video: "./assets/video/optimized/dead-space-2-exploding-baby.mp4" }
       ]
     }
   },
@@ -179,36 +179,35 @@ export const slideContent = {
     section: "CHAPTER 02 · PSYCHOLOGY AT PLAY", body: [],
     contentNotice: "CONTENT WARNING: HORROR AND THREAT",
     visual: { type: "game-ux", backdrop: true, alt: "Alien: Isolation gameplay near a save station.", examples: [
-      { game: "ALIEN: ISOLATION", description: "ALIEN: ISOLATION · Saving takes time while the player remains exposed.", pointsHeading: "UX IN ACTION", points: ["Intentional friction: a delay makes saving a decision.", "Interaction cost: the player spends time exposed to danger.", "Risk and reward: protect progress, but choose the moment carefully."], poster: "./assets/images/backgrounds/alien-save-illustrated.png", video: "./assets/video/optimized/alien-save-station.mp4" }
+      { game: "ALIEN: ISOLATION", question: "Why does saving the game feel stressful?", takeawayCards: [{"title": "INTENTIONAL DELAY", "description": "Saving takes time."}, {"title": "EXPOSED TO DANGER", "description": "The player remains vulnerable while saving."}, {"title": "RISK AND REWARD", "description": "Protecting progress becomes a decision."}], description: "ALIEN: ISOLATION · Saving takes time while the player remains exposed.", pointsHeading: "UX IN ACTION", points: ["Intentional friction: a delay makes saving a decision.", "Interaction cost: the player spends time exposed to danger.", "Risk and reward: protect progress, but choose the moment carefully."], poster: "./assets/images/backgrounds/alien-save-illustrated.png", video: "./assets/video/optimized/alien-save-station.mp4" }
     ] }
   },
   "10": {
     section: "CHAPTER 02 · PSYCHOLOGY AT PLAY", body: [],
-    visual: { type: "game-ux", backdrop: true, alt: "Ghost of Tsushima gameplay demonstrating the Guiding Wind.", examples: [
-      { game: "GHOST OF TSUSHIMA", description: "GHOST OF TSUSHIMA · Wind through the landscape points toward the player’s destination.", pointsHeading: "UX IN ACTION", points: ["Wayfinding: help the player find a destination.", "Environmental cues: wind and foliage show the direction.", "In-world interface: guidance fits the world the player is exploring."], poster: "./assets/images/backgrounds/guiding-wind-illustrated.png", externalVideo: "https://www.youtube.com/watch?v=0PzxRY7uCaA" }
+    visual: { type: "game-ux", backdrop: true, alt: "Illustrated body-camera perspective facing a concrete building and exterior staircase.", examples: [
+      { game: "BODYCAM", takeawayCards: [{"title": "FAMILIAR CUES", "description": "Camera movement and image effects resemble body-camera footage."}, {"title": "PERCEIVED REALISM", "description": "Familiar visual cues help make the digital world feel believable."}, {"title": "DESIGN TRADE-OFFS", "description": "Consider visual impact alongside performance and comfort."}], description: "Familiar camera movement, lighting, and image effects make a digital world feel like real footage, shaping how players perceive the experience.", poster: "./assets/images/backgrounds/bodycam-illustrated-v2.webp", video: "./assets/video/optimized/bodycam-trimmed.mp4" }
     ] }
   },
   "11": {
     section: "CHAPTER 02 · PSYCHOLOGY AT PLAY", body: [],
     visual: { type: "game-ux", backdrop: true, alt: "Joel and Ellie discover giraffes in The Last of Us Part I.", examples: [
-      { game: "THE LAST OF US PART I", description: "THE LAST OF US · A quiet discovery gives the player space to feel relief.", pointsHeading: "UX IN ACTION", points: ["Emotional design: shape how a moment feels.", "Pacing: give the player a pause after sustained tension.", "Contrast: a gentle discovery stands out against earlier danger."], poster: "./assets/images/backgrounds/giraffe-encounter-illustrated.png", video: "./assets/video/optimized/last-of-us-giraffes.mp4" }
+      { game: "THE LAST OF US PART I", question: "How does the game give us a moment to breathe?", takeawayCards: [{"title": "EMOTIONAL DESIGN", "description": "Shape how the moment feels."}, {"title": "PACING", "description": "Give the player space after sustained tension."}, {"title": "CONTRAST", "description": "Let a gentle moment stand out against earlier danger."}], description: "THE LAST OF US · A quiet discovery gives the player space to feel relief.", pointsHeading: "UX IN ACTION", points: ["Emotional design: shape how a moment feels.", "Pacing: give the player a pause after sustained tension.", "Contrast: a gentle discovery stands out against earlier danger."], poster: "./assets/images/backgrounds/giraffe-encounter-illustrated.png", video: "./assets/video/optimized/last-of-us-giraffes.mp4" }
     ] }
   },
   "12": {
     section: "CHAPTER 02 · PSYCHOLOGY AT PLAY", body: [],
     contentNotice: "CONTENT WARNING: RATS AND VIOLENCE",
     visual: { type: "game-ux", backdrop: true, alt: "A Plague Tale: Innocence gameplay using light to hold back rats.", examples: [
-      { game: "A PLAGUE TALE: INNOCENCE", description: "A PLAGUE TALE · Rats pull away from the torch, making safety visible.", pointsHeading: "UX IN ACTION", points: ["Feedback: the rats react as the torch moves.", "Visibility: light shows the space the player can use.", "Cause and effect: the player learns the rule by acting."], poster: "./assets/images/backgrounds/torch-and-rats-illustrated.png", video: "./assets/video/optimized/plague-tale-torch-rats.mp4" }
+      { game: "A PLAGUE TALE: INNOCENCE", question: "What changes when the player moves the torch?", takeawayCards: [{"title": "FEEDBACK", "description": "The rats react as the torch moves."}, {"title": "VISIBILITY", "description": "Light reveals the space the player can use."}, {"title": "CAUSE AND EFFECT", "description": "The player learns the rule by acting."}], description: "A PLAGUE TALE · Rats pull away from the torch, making safety visible.", pointsHeading: "UX IN ACTION", points: ["Feedback: the rats react as the torch moves.", "Visibility: light shows the space the player can use.", "Cause and effect: the player learns the rule by acting."], poster: "./assets/images/backgrounds/torch-and-rats-illustrated.png", video: "./assets/video/optimized/plague-tale-torch-rats.mp4" }
     ] }
   },
 };
 
 export const sourceAssignments = {
-  "02": ["GTA launch and production estimates", "Miami-Dade promotion"],
+  "02": ["GTA launch figures", "Miami-Dade promotion"],
   "03": ["Newzoo \u00b7 2025 global games revenue", "Omdia \u00b7 gaming accessories", "SteamDB \u00b7 PUBG player peak", "Esports Charts \u00b7 2025 Worlds"],
   "04": ["AAA definition and timing", "Notre-Dame example", "Rockstar · Max Payne 3 production", "Ubisoft Toronto · performance-capture studio"],
   "09": ["Alien: Isolation save stations"],
-  "10": ["Ghost of Tsushima navigation"],
   "11": ["The Last of Us giraffe scene"],
   "12": ["A Plague Tale feedback"]
 };
