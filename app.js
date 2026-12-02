@@ -33,6 +33,7 @@
   const helpPanel = $('help-panel');
   const sourcesShade = $('sources-shade');
   const settingsPanel = $('settings-panel');
+  const pauseMenu = $('pause-menu');
   const introVideo = $('intro-video');
   const welcomeAudio = $('welcome-audio');
   const gtaTransition = $('gta-transition');
@@ -84,6 +85,11 @@
   let revealTimer;
   let sourcesOpen = false;
   let helpOpen = false;
+  let pausedVideos = [];
+  let pauseReturnFocus = null;
+  let leavingPauseForTitle = false;
+  let pauseEntranceTimeline;
+  let pauseExiting = false;
   let chapterDropdownOpen = false;
   let soundOn = true;
   let audioContext;
@@ -238,7 +244,7 @@
   backgroundMusic.load();
   preloadUiSounds();
 
-  let launchChoiceResetTimer;
+  const menuChoiceResetTimers = new WeakMap();
 
   if (prefersReducedMotion) document.documentElement.classList.add('reduce-motion');
   Promise.all(cursorFrames.map((src) => new Promise((resolve) => {
@@ -260,31 +266,34 @@
   document.addEventListener('fullscreenchange', syncFullscreenControls);
   startIntroMedia();
 
-  function setLaunchChoice(choice) {
-    const previousId = launch.dataset.activeChoice;
-    launch.dataset.activeChoice = choice.id;
+  function setMenuChoice(menu, choice) {
+    const previousId = menu.dataset.activeChoice;
+    menu.dataset.activeChoice = choice.id;
     if (previousId !== choice.id) {
       animateLaunchChoice($(previousId), false);
       animateLaunchChoice(choice, true);
     }
   }
 
-  function syncLaunchChoice() {
-    clearTimeout(launchChoiceResetTimer);
-    const hovered = launch.querySelector('.launch__choice:hover');
-    const focused = launch.querySelector('.launch__choice:focus-visible');
+  function syncMenuChoice(menu, defaultId) {
+    clearTimeout(menuChoiceResetTimers.get(menu));
+    const hovered = menu.querySelector('.launch__choice:hover');
+    const focused = menu.querySelector('.launch__choice:focus-visible');
     const choice = hovered || focused;
     if (choice) {
-      setLaunchChoice(choice);
-    } else if (launch.dataset.activeChoice !== 'new-game') {
-      launchChoiceResetTimer = setTimeout(() => {
-        if (!launch.hidden && !settingsPanel.open &&
-            !launch.querySelector('.launch__choice:hover, .launch__choice:focus-visible')) {
-          setLaunchChoice($('new-game'));
+      setMenuChoice(menu, choice);
+    } else if (menu.dataset.activeChoice !== defaultId) {
+      menuChoiceResetTimers.set(menu, setTimeout(() => {
+        const visible = menu === pauseMenu ? menu.open : !menu.hidden;
+        if (visible && !settingsPanel.open &&
+            !menu.querySelector('.launch__choice:hover, .launch__choice:focus-visible')) {
+          setMenuChoice(menu, $(defaultId));
         }
-      }, 3000);
+      }, 3000));
     }
   }
+  function syncLaunchChoice() { syncMenuChoice(launch, 'new-game'); }
+  function syncPauseChoice() { syncMenuChoice(pauseMenu, 'pause-resume'); }
 
   function animateLaunchChoice(button, active, pressed = false) {
     if (!button || !window.gsap) return;
@@ -372,11 +381,12 @@
     $('closing-video').muted = !soundOn;
     const closingBackgroundVideo = $('closing-background-video');
     closingBackgroundVideo.muted = !soundOn || !closingBackgroundAudioEnabled;
-    if (closingBackgroundAudioEnabled && closingBackgroundVideo.paused && experience.classList.contains('experience--closing')) {
+    if (closingBackgroundAudioEnabled && closingBackgroundVideo.paused && !pauseMenu.open && experience.classList.contains('experience--closing')) {
       closingBackgroundVideo.play().catch(() => {});
     }
     if (soundOn && !wasOn) {
       startIntroMedia();
+      if (pauseMenu.open) startPauseMusic();
       if (isLoading && openingTransitionVideo) startOpeningVideoAudio(openingTransitionVideo);
       tick();
     } else if (!soundOn) {
@@ -405,6 +415,30 @@
     welcomeAudio.volume = welcomeVolume;
   }
 
+  function startPauseMusic() {
+    if (!soundOn || !pauseMenu.open) return;
+    window.gsap?.killTweensOf(welcomeAudio);
+    if (welcomeAudio.paused) {
+      welcomeAudio.volume = 0;
+      try { welcomeAudio.play()?.catch(() => {}); } catch { /* Audio is an optional enhancement. */ }
+    }
+    if (window.gsap) window.gsap.to(welcomeAudio, { volume: welcomeVolume, duration: .6, ease: 'power1.out', overwrite: 'auto' });
+    else welcomeAudio.volume = welcomeVolume;
+  }
+
+  function fadePauseMusicOut() {
+    window.gsap?.killTweensOf(welcomeAudio);
+    const finish = () => {
+      if (pauseMenu.open && !pauseExiting) return;
+      if (introActive && !launch.hidden) return;
+      welcomeAudio.pause();
+      welcomeAudio.volume = welcomeVolume;
+    };
+    if (window.gsap && !welcomeAudio.paused) {
+      window.gsap.to(welcomeAudio, { volume: 0, duration: .4, ease: 'power1.inOut', overwrite: 'auto', onComplete: finish });
+    } else finish();
+  }
+
   function gameplayVideoIsPlaying() {
     if (isGtaTransitioning) return true;
     const audibleOpeningTransition = isLoading && openingTransitionVideo
@@ -415,7 +449,7 @@
   }
 
   function shouldPlayBackgroundMusic() {
-    return gameStarted && soundOn && !backgroundMusicSuppressed && !experience.classList.contains('experience--closing') && !gameplayVideoIsPlaying();
+    return gameStarted && soundOn && !pauseMenu.open && !backgroundMusicSuppressed && !experience.classList.contains('experience--closing') && !gameplayVideoIsPlaying();
   }
 
   function primeBackgroundMusic() {
@@ -426,7 +460,7 @@
 
   function syncBackgroundMusic(duration = backgroundMusicFadeDuration) {
     const shouldPlay = shouldPlayBackgroundMusic();
-    const shouldKeepRunning = gameStarted && soundOn;
+    const shouldKeepRunning = gameStarted && soundOn && !pauseMenu.open;
     window.gsap?.killTweensOf(backgroundMusic);
     if (shouldPlay) {
       if (backgroundMusic.paused) {
@@ -441,7 +475,7 @@
     if (shouldKeepRunning && backgroundMusic.paused) primeBackgroundMusic();
     const pauseWhenSilent = () => {
       if (shouldPlayBackgroundMusic()) return;
-      if (gameStarted && soundOn) return;
+      if (gameStarted && soundOn && !pauseMenu.open) return;
       backgroundMusic.pause();
       if (!gameStarted) {
         try { backgroundMusic.currentTime = 0; } catch { /* Resetting is optional while metadata loads. */ }
@@ -521,6 +555,7 @@
 
   function setReducedMotion(value) {
     reducedMotion = Boolean(value);
+    if (reducedMotion) finishPauseEntrance();
     document.documentElement.classList.toggle('reduce-motion', reducedMotion);
     syncCursorAnimation();
     if (reducedMotion) introVideo.pause();
@@ -529,7 +564,7 @@
     if (openingVideo) {
       openingVideo.autoplay = !reducedMotion;
       if (reducedMotion) openingVideo.pause();
-      else if (openingVideo.paused) openingVideo.play()?.catch(() => {});
+      else if (openingVideo.paused && !pauseMenu.open) openingVideo.play()?.catch(() => {});
     }
     if (reducedMotion) {
       fadeOutOpeningVideoAudio(.25, openingTransitionVideo);
@@ -3406,7 +3441,7 @@
     clearRevealTimer();
     const item = slides[current];
     const reveals = item?.visual?.reveals;
-    if (!Array.isArray(reveals) || revealStep >= reveals.length || experience.hidden || isGtaTransitioning || sourcesOpen || helpOpen) return;
+    if (!Array.isArray(reveals) || revealStep >= reveals.length || experience.hidden || isGtaTransitioning || sourcesOpen || helpOpen || pauseMenu.open) return;
     const delay = Math.max(800, Number(reveals[revealStep].delayMs) || 5000);
     revealTimer = window.setTimeout(() => {
       if (slides[current] !== item || experience.hidden || isGtaTransitioning) return;
@@ -4139,6 +4174,91 @@
   observeGameplayVideo(gtaIntroVideo);
   bindGtaVideoEvents(gtaIntroVideo);
   $('new-game').addEventListener('click', () => { tick(); showContentWarning(); });
+  function finishPauseEntrance() {
+    pauseEntranceTimeline?.kill();
+    pauseEntranceTimeline = null;
+    if (!window.gsap) return;
+    const logo = pauseMenu.querySelector('.launch__content');
+    const choices = pauseMenu.querySelectorAll('.pause-menu__row');
+    const footer = pauseMenu.querySelector('.launch__footer');
+    window.gsap.set([logo, ...choices, footer], { clearProps: 'opacity,visibility,transform' });
+  }
+
+  function animatePauseEntrance() {
+    finishPauseEntrance();
+    if (!window.gsap || reducedMotion) return;
+    const logo = pauseMenu.querySelector('.launch__content');
+    const choices = pauseMenu.querySelectorAll('.pause-menu__row');
+    const footer = pauseMenu.querySelector('.launch__footer');
+    pauseEntranceTimeline = window.gsap.timeline({ defaults: { ease: 'power3.out' }, onComplete: finishPauseEntrance });
+    pauseEntranceTimeline
+      .from(logo, { autoAlpha: 0, y: 18, duration: .55 }, 0)
+      .from(choices, { autoAlpha: 0, x: -28, duration: .48, stagger: .075 }, .1)
+      .from(footer, { autoAlpha: 0, y: 10, duration: .45 }, .24);
+  }
+
+  function openPauseMenu() {
+    if (pauseMenu.open || experience.hidden || !gameStarted || isLoading || isGtaTransitioning || chapterTransitionActive || !disclaimerFlow.hidden) return false;
+    pauseReturnFocus = document.activeElement;
+    pausedVideos = [...experience.querySelectorAll('video')].filter((video) => !video.paused && !video.ended);
+    clearRevealTimer();
+    pauseMenu.showModal();
+    pausedVideos.forEach((video) => video.pause());
+    syncBackgroundMusic(.25);
+    startPauseMusic();
+    setMenuChoice(pauseMenu, $('pause-resume'));
+    animateLaunchChoice($('pause-resume'), true);
+    animatePauseEntrance();
+    $('pause-resume').focus();
+    tick();
+    return true;
+  }
+  function closePauseMenu(toTitle = false) {
+    if (!pauseMenu.open || pauseExiting) return false;
+    pauseExiting = true;
+    leavingPauseForTitle = toTitle;
+    finishPauseEntrance();
+    if (!toTitle) fadePauseMusicOut();
+    pauseMenu.classList.add('is-exiting');
+    pauseMenu.inert = true;
+    const complete = () => pauseMenu.close();
+    if (reducedMotion) {
+      complete();
+    } else if (!window.gsap) {
+      pauseMenu.classList.add('pause-menu--css-exit');
+      window.setTimeout(complete, 400);
+    } else {
+      const logo = pauseMenu.querySelector('.launch__content');
+      const choices = pauseMenu.querySelectorAll('.pause-menu__row');
+      const footer = pauseMenu.querySelector('.launch__footer');
+      window.gsap.timeline({ defaults: { ease: 'power2.inOut' }, onComplete: complete })
+        .to(choices, { autoAlpha: 0, x: -18, duration: .22, stagger: { each: .025, from: 'end' } }, 0)
+        .to([logo, footer], { autoAlpha: 0, y: -8, duration: .24 }, .06)
+        .to({}, { duration: .4 }, 0);
+    }
+    return true;
+  }
+  pauseMenu.addEventListener('close', () => {
+    finishPauseEntrance();
+    pauseMenu.classList.remove('is-exiting', 'pause-menu--css-exit');
+    pauseMenu.inert = false;
+    pauseExiting = false;
+    const videos = pausedVideos;
+    pausedVideos = [];
+    if (leavingPauseForTitle) {
+      leavingPauseForTitle = false;
+      if (showIntroScreen(true)) $('new-game').focus({ preventScroll: true });
+      return;
+    }
+    videos.forEach((video) => {
+      if (video.isConnected && !(reducedMotion && video.classList.contains('opening-video'))) video.play()?.catch(() => {});
+    });
+    syncBackgroundMusic(.25);
+    scheduleRevealAdvance();
+    if (pauseReturnFocus?.isConnected) pauseReturnFocus.focus({ preventScroll: true });
+  });
+  $('pause-resume').addEventListener('click', () => closePauseMenu());
+  $('pause-title-screen').addEventListener('click', () => closePauseMenu(true));
   const settingsTabs = [...settingsPanel.querySelectorAll('[role="tab"]')];
   function selectSettingsTab(tab, focus = false) {
     settingsTabs.forEach((item) => {
@@ -4162,7 +4282,9 @@
       selectSettingsTab(settingsTabs[next], true);
     });
   });
-  $('settings-open').addEventListener('click', () => { tick(); selectSettingsTab(settingsTabs[0]); settingsPanel.showModal(); settingsTabs[0].focus(); });
+  function openSettings() { tick(); selectSettingsTab(settingsTabs[0]); settingsPanel.showModal(); settingsTabs[0].focus(); }
+  $('settings-open').addEventListener('click', openSettings);
+  $('pause-settings').addEventListener('click', openSettings);
   $('settings-close').addEventListener('click', () => { tick(); settingsPanel.close(); });
   settingsPanel.addEventListener('close', syncLaunchChoice);
   const creditsScreen = $('credits-screen');
@@ -4199,13 +4321,15 @@
     };
     creditsFrame = requestAnimationFrame(advance);
   }
-  $('credits-open').addEventListener('click', () => {
+  function openCredits() {
     tick();
     creditsScreen.showModal();
     creditsViewport.scrollTop = 0;
     setCreditsScrolling(!reducedMotion);
     $('credits-close').focus();
-  });
+  }
+  $('credits-open').addEventListener('click', openCredits);
+  $('pause-credits').addEventListener('click', openCredits);
   $('credits-close').addEventListener('click', () => creditsScreen.close());
   creditsPause.addEventListener('click', () => setCreditsScrolling(!creditsScrolling));
   creditsScreen.addEventListener('close', () => { setCreditsScrolling(false); syncLaunchChoice(); });
@@ -4261,23 +4385,28 @@
     }
     // Prevent the browser's fullscreen action when keyboard lock is available.
     if (document.fullscreenElement) event.preventDefault();
-    if (event.repeat) return;
+    if (event.repeat) { event.preventDefault(); return; }
 
     const dialog = [...document.querySelectorAll('dialog[open]')].at(-1);
     const moodClose = document.querySelector('.mood-player .mood-player__close');
-    if (dialog) dialog.close();
+    if (dialog) {
+      if (dialog === pauseMenu) { if (closePauseMenu()) tick(); }
+      else dialog.close();
+    }
     else if (moodClose) moodClose.click();
     else if (showcaseSequenceActive) skipShowcaseSequence();
+    else if (closingVideoActive) closingVideoEvents?.finish?.();
     else if (chapterDropdownOpen) setChapterDropdownOpen(false, true);
     else if (helpOpen) toggleHelp(false);
     else if (sourcesOpen) toggleSources(false);
-    else return;
+    else if (!openPauseMenu()) return;
 
     event.preventDefault();
     event.stopImmediatePropagation();
   }, true);
 
   document.addEventListener('keydown', (event) => {
+    if (pauseMenu.open) return;
     if (creditsScreen.open) return;
     if (event.target.closest?.('.game-demo[open], .camera-video-overlay[open], .game-ux-player[open]')) return;
     const editableTarget = event.target instanceof HTMLInputElement
@@ -4344,8 +4473,10 @@
 
   document.addEventListener('pointerover', (event) => {
     const choice = event.target.closest?.('.launch__choice');
-    if (choice && launch.contains(choice) && !(event.relatedTarget && choice.contains(event.relatedTarget))) {
-      syncLaunchChoice();
+    const menu = choice && (launch.contains(choice) ? launch : pauseMenu.contains(choice) ? pauseMenu : null);
+    if (menu && !(event.relatedTarget && choice.contains(event.relatedTarget))) {
+      if (menu === launch) syncLaunchChoice();
+      else syncPauseChoice();
       hoverTick();
       if (!launch.hidden) startIntroMedia();
       return;
@@ -4380,26 +4511,30 @@
     if (button && !button.classList.contains('launch__choice')) animateControlButton(button, false);
   });
   document.addEventListener('keydown', unlockUiAudio, { capture: true });
-  launch.addEventListener('pointerout', () => window.requestAnimationFrame(syncLaunchChoice));
-  launch.addEventListener('focusin', (event) => {
-    syncLaunchChoice();
-    if (event.target.matches?.('.launch__choice:focus-visible')) hoverTick();
-  });
-  launch.addEventListener('focusout', () => window.requestAnimationFrame(syncLaunchChoice));
-  launch.querySelectorAll('.launch__choice').forEach((button) => {
-    button.addEventListener('pointerdown', () => animateLaunchChoice(button, true, true));
-    button.addEventListener('pointerup', () => window.requestAnimationFrame(() => {
-      syncLaunchChoice();
-      animateLaunchChoice(button, launch.dataset.activeChoice === button.id);
-    }));
-    button.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' || event.key === ' ') animateLaunchChoice(button, true, true);
+  function bindMenuChoices(menu, syncChoice) {
+    menu.addEventListener('pointerout', () => window.requestAnimationFrame(syncChoice));
+    menu.addEventListener('focusin', (event) => {
+      syncChoice();
+      if (event.target.matches?.('.launch__choice:focus-visible')) hoverTick();
     });
-    button.addEventListener('keyup', () => window.requestAnimationFrame(() => {
-      syncLaunchChoice();
-      animateLaunchChoice(button, launch.dataset.activeChoice === button.id);
-    }));
-  });
+    menu.addEventListener('focusout', () => window.requestAnimationFrame(syncChoice));
+    menu.querySelectorAll('.launch__choice').forEach((button) => {
+      button.addEventListener('pointerdown', () => animateLaunchChoice(button, true, true));
+      button.addEventListener('pointerup', () => window.requestAnimationFrame(() => {
+        syncChoice();
+        animateLaunchChoice(button, menu.dataset.activeChoice === button.id);
+      }));
+      button.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') animateLaunchChoice(button, true, true);
+      });
+      button.addEventListener('keyup', () => window.requestAnimationFrame(() => {
+        syncChoice();
+        animateLaunchChoice(button, menu.dataset.activeChoice === button.id);
+      }));
+    });
+  }
+  bindMenuChoices(launch, syncLaunchChoice);
+  bindMenuChoices(pauseMenu, syncPauseChoice);
 
   function restoreSlideFromUrl() {
     clearChapterTransition();
