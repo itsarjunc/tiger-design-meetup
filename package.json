@@ -6,7 +6,8 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "preview": "node scripts/serve.mjs dist",
-    "check:deployment": "node scripts/check-deployment.mjs"
+    "check:deployment": "node scripts/check-deployment.mjs",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "gsap": "3.15.0"

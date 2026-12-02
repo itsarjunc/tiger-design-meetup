@@ -812,6 +812,68 @@
     return () => { finished = true; clearTimeout(timeout); controller.abort(); loader.remove(); };
   }
 
+  // Draw every buffered time range, including gaps left by seeking.
+  function updateBufferedTrack(progress, ranges, duration) {
+    if (!Number.isFinite(duration) || duration <= 0 || !ranges?.length) {
+      progress.style.removeProperty('--buffered-ranges');
+      return;
+    }
+    const stops = ['transparent 0%'];
+    for (let index = 0; index < ranges.length; index += 1) {
+      const start = Math.max(0, Math.min(100, ranges.start(index) / duration * 100));
+      const end = Math.max(start, Math.min(100, ranges.end(index) / duration * 100));
+      if (end <= start) continue;
+      stops.push(`transparent ${start}%`, `rgba(242, 240, 233, .65) ${start}%`,
+        `rgba(242, 240, 233, .65) ${end}%`, `transparent ${end}%`);
+    }
+    stops.push('transparent 100%');
+    progress.style.setProperty('--buffered-ranges', `linear-gradient(to right, ${stops.join(', ')})`);
+  }
+
+  function createBufferingIndicator(container, status) {
+    const indicator = makeElement('div', 'video-buffering');
+    indicator.hidden = true;
+    indicator.setAttribute('aria-hidden', 'true');
+    indicator.append(makeElement('span', 'video-buffering__spinner'));
+    container.append(indicator);
+    let timer;
+    const hide = () => {
+      clearTimeout(timer);
+      indicator.hidden = true;
+      if (status.textContent === 'BUFFERING') status.textContent = '';
+    };
+    return {
+      showIf(check = () => true) {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          if (!check()) return;
+          indicator.hidden = false;
+          status.textContent = 'BUFFERING';
+        }, 200);
+      },
+      hide,
+      dispose() { hide(); indicator.remove(); }
+    };
+  }
+
+  function watchVideoBuffering(video, indicator) {
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    const waiting = () => indicator.showIf(() => !video.error && !video.ended &&
+      (video.seeking || !video.paused));
+    const settled = () => {
+      if (!video.seeking && (video.paused || video.readyState >= 3)) indicator.hide();
+      else waiting();
+    };
+    video.addEventListener('waiting', waiting, options);
+    video.addEventListener('seeking', waiting, options);
+    video.addEventListener('seeked', settled, options);
+    video.addEventListener('canplay', settled, options);
+    ['playing', 'pause', 'ended', 'error', 'emptied'].forEach((eventName) =>
+      video.addEventListener(eventName, () => indicator.hide(), options));
+    return () => { controller.abort(); indicator.dispose(); };
+  }
+
   function finishLoading() {
     if (!isLoading || openingTransitionFinishing) return;
     window.clearTimeout(loadingTipTimer);
@@ -2245,6 +2307,8 @@
     controlsRow.append(playback, clock, status, sound);
     controls.append(progress, controlsRow);
     dialog.append(player, toolbar, controls);
+    const buffering = createBufferingIndicator(dialog, status);
+    const stopBuffering = watchVideoBuffering(player, buffering);
     experience.append(dialog);
     const playButton = slideNode.querySelector('.game-ux__play');
     let disposing = false;
@@ -2263,6 +2327,7 @@
       const duration = player.duration;
       const valid = Number.isFinite(duration) && duration > 0;
       progress.disabled = !valid;
+      updateBufferedTrack(progress, player.buffered, duration);
       if (!valid) return;
       progress.value = String(Math.round(Math.min(1, player.currentTime / duration) * 1000));
       progress.style.setProperty('--progress', `${Number(progress.value) / 10}%`);
@@ -2315,7 +2380,7 @@
       if (Number.isFinite(player.duration) && player.duration > 0) player.currentTime = player.duration * Number(progress.value) / 1000;
       updateProgress();
     });
-    ['loadedmetadata', 'durationchange', 'timeupdate', 'seeked'].forEach((eventName) => player.addEventListener(eventName, updateProgress));
+    ['loadedmetadata', 'durationchange', 'timeupdate', 'progress', 'seeked', 'emptied'].forEach((eventName) => player.addEventListener(eventName, updateProgress));
     player.addEventListener('playing', () => { hasPlayed = true; });
     backgroundVideo.addEventListener('playing', () => { if (!dialog.open) backdrop.classList.add('is-playing'); });
     backgroundVideo.addEventListener('error', () => backdrop.classList.remove('is-playing'));
@@ -2325,6 +2390,7 @@
       clearTimeout(controlsTimer);
       cancelPlayerLoading?.();
       cancelPlayerLoading = null;
+      buffering.hide();
       const time = player.currentTime;
       player.pause();
       if (disposing) return;
@@ -2338,6 +2404,8 @@
       disposing = true;
       clearTimeout(controlsTimer);
       if (dialog.open) dialog.close();
+      cancelPlayerLoading?.();
+      stopBuffering();
       player.pause();
       backgroundVideo.pause();
       dialog.remove();
@@ -2470,6 +2538,7 @@
     let progressTimer = null;
     let controlsTimer = null;
     let cancelClipLoading = null;
+    let stopBuffering = null;
     const listen = (target, type, handler, options) => {
       target.addEventListener(type, handler, options);
       listeners.push(() => target.removeEventListener(type, handler, options));
@@ -2491,6 +2560,8 @@
       session += 1;
       cancelClipLoading?.();
       cancelClipLoading = null;
+      stopBuffering?.();
+      stopBuffering = null;
       const closeToken = session;
       clearTimeout(questionTimer);
       clearInterval(progressTimer);
@@ -2632,6 +2703,7 @@
       status.setAttribute('role', 'status');
       status.setAttribute('aria-live', 'polite');
       poll.append(choices, status);
+      const buffering = createBufferingIndicator(media, playerStatus);
       stage.append(media, poll);
       overlay.append(toolbar, stage);
       overlay.append(controls);
@@ -2692,6 +2764,7 @@
         else if (playerReady) {
           try { duration = player.getDuration(); current = player.getCurrentTime(); } catch { return; }
         }
+        if (localVideo) updateBufferedTrack(progress, localVideo.buffered, duration);
         if (!Number.isFinite(duration) || duration <= 0) return;
         progress.disabled = false;
         if (!scrubbing) progress.value = String(Math.round(Math.min(1, current / duration) * 1000));
@@ -2746,6 +2819,7 @@
         clearInterval(progressTimer);
         clearTimeout(controlsTimer);
         progressTimer = null;
+        buffering.hide();
         media.querySelector('video')?.pause();
         try { player?.pauseVideo(); } catch { /* The iframe may still be loading. */ }
         media.classList.add('is-fading');
@@ -2776,7 +2850,8 @@
         video.addEventListener('timeupdate', updateProgress);
         video.addEventListener('play', () => setPlaying(true));
         video.addEventListener('pause', () => { if (!transitioning && !video.ended) setPlaying(false); });
-        video.addEventListener('waiting', () => { playerStatus.textContent = 'BUFFERING'; });
+        stopBuffering = watchVideoBuffering(video, buffering);
+        video.addEventListener('progress', updateProgress);
         video.addEventListener('playing', () => setPlaying(true));
         video.addEventListener('error', () => { playerStatus.textContent = 'VIDEO UNAVAILABLE'; media.append(makeElement('p', 'mood-player__error', 'This clip could not be loaded.')); });
         media.prepend(video);
@@ -2790,6 +2865,7 @@
         });
         if (video.readyState >= 1) updateProgress();
       } else {
+        stopBuffering = () => buffering.dispose();
         const iframe = makeElement('iframe', 'mood-player__video');
         iframe.title = game.videoTitle;
         iframe.tabIndex = -1;
@@ -2814,14 +2890,14 @@
             },
             onStateChange: (event) => {
               if (token !== session) return;
-              if (event.data === api.PlayerState.ENDED) showQuestion();
-              else if (event.data === api.PlayerState.PLAYING) setPlaying(true);
-              else if (event.data === api.PlayerState.PAUSED) setPlaying(false);
-              else if (event.data === api.PlayerState.BUFFERING) playerStatus.textContent = 'BUFFERING';
+              if (event.data === api.PlayerState.ENDED) { buffering.hide(); showQuestion(); }
+              else if (event.data === api.PlayerState.PLAYING) { buffering.hide(); setPlaying(true); }
+              else if (event.data === api.PlayerState.PAUSED) { buffering.hide(); setPlaying(false); }
+              else if (event.data === api.PlayerState.BUFFERING) buffering.showIf();
               updateProgress();
             },
-            onError: () => { playerStatus.textContent = 'VIDEO UNAVAILABLE'; playButton.disabled = true; },
-            onAutoplayBlocked: () => { setPlaying(false); playerStatus.textContent = 'PRESS PLAY'; }
+            onError: () => { buffering.hide(); playerStatus.textContent = 'VIDEO UNAVAILABLE'; playButton.disabled = true; },
+            onAutoplayBlocked: () => { buffering.hide(); setPlaying(false); playerStatus.textContent = 'PRESS PLAY'; }
           }});
         });
       }
