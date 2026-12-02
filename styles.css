@@ -549,7 +549,7 @@ kbd { display: inline-flex; min-width: 28px; height: 26px; align-items: center; 
 .launch-showcase__games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(9px, 1vw, 15px); min-width: 0; min-height: 0; height: 100%; }
 .launch-showcase__game { height: 100%; min-height: 0; padding: clamp(10px, 1.1vw, 17px); grid-template-rows: auto auto auto auto; align-content: start; gap: 0; }
 .launch-showcase__cover { aspect-ratio: 1.6; min-height: 0; margin: calc(clamp(10px, 1.1vw, 17px) * -1) calc(clamp(10px, 1.1vw, 17px) * -1) clamp(8px, .9vh, 12px); overflow: hidden; background: #111; }
-.launch-showcase__cover-image { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 24%; }
+.launch-showcase__cover-image { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 .launch-showcase__stat { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 4px; padding-top: clamp(7px, .8vh, 10px); margin-top: clamp(7px, .8vh, 10px); border-top: 1px solid rgba(242,240,233,.12); }
 .launch-showcase__stat-value, .launch-showcase__stat-copy { min-width: 0; }
 .launch-showcase__stat-value { color: var(--pearl); font-family: "BF Display"; font-size: clamp(24px, 2.2vw, 36px); font-weight: 700; line-height: .98; letter-spacing: -.02em; }
@@ -673,6 +673,35 @@ kbd { display: inline-flex; min-width: 28px; height: 26px; align-items: center; 
 .sources-panel, .help-panel { position: absolute; z-index: 6; top: 20px; right: 20px; bottom: 20px; width: min(520px, 52vw); overflow: auto; padding: clamp(24px, 4vw, 48px); border: 1px solid rgba(242,240,233,.24); background: var(--panel); box-shadow: -28px 0 90px rgba(0,0,0,.5); }
 .launch-panel { width: min(600px, calc(100vw - 36px)); max-height: calc(100vh - 36px); overflow: auto; margin: auto; padding: clamp(25px, 4vw, 42px); border: 1px solid rgba(242,240,233,.24); background: var(--panel); color: var(--pearl); box-shadow: 0 24px 90px rgba(0,0,0,.58); }
 .launch-panel::backdrop { background: rgba(0,0,0,.7); }
+.credits-screen { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; overflow: hidden; border: 0; background: #101010; color: var(--pearl); }
+.credits-screen[open] { display: flex; flex-direction: column; }
+.credits-screen::backdrop { background: #101010; }
+.credits-screen__bar { z-index: 1; display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; padding: 12px clamp(20px, 4vw, 64px); border-bottom: 1px solid rgba(242,240,233,.2); background: #171717; font: 350 12px/1.4 "BF Utility"; letter-spacing: .08em; }
+.credits-screen__actions { display: flex; align-items: center; gap: 12px; }
+.credits-screen__action { min-height: 44px; padding: 8px 12px; border: 1px solid rgba(242,240,233,.45); background: transparent; color: var(--pearl); font: 350 12px/1.3 "BF Utility"; letter-spacing: .05em; }
+.credits-screen__action:hover { border-color: var(--racing-light); color: #fff; }
+.credits-screen :is(button, a, .credits-screen__viewport):focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+.credits-screen__viewport { min-height: 0; flex: 1; overflow: auto; overscroll-behavior: contain; scrollbar-color: #aeb5ba #242424; }
+.credits-roll { width: min(760px, 100%); margin: 0 auto; padding: 0 clamp(24px, 7vw, 64px); text-align: center; }
+.credits-roll__intro { display: flex; min-height: min(72vh, 650px); flex-direction: column; align-items: center; justify-content: center; }
+.credits-roll__eyebrow, .credits-roll__section h3 { color: #ff9999; font: 350 13px/1.5 "BF Utility"; letter-spacing: .16em; }
+.credits-roll__intro h2 { margin: 10px 0 20px; font: 700 clamp(56px, 10vw, 120px)/.9 "BF Display"; letter-spacing: .02em; }
+.credits-roll__intro > p:last-child { max-width: 480px; color: #c9d0d5; font: 350 13px/1.6 "BF Utility"; letter-spacing: .06em; }
+.credits-roll__section { padding: clamp(36px, 6vh, 72px) 0; border-top: 1px solid rgba(242,240,233,.15); }
+.credits-roll__section h3 { margin: 0 0 24px; }
+.credits-roll__section p { margin: 0 auto 18px; color: var(--pearl); font: 400 clamp(15px, 1.5vw, 19px)/1.7 "BF Body"; letter-spacing: .03em; }
+.credits-roll__list { margin: 0 0 24px; padding: 0; list-style: none; color: var(--pearl); font: 400 clamp(15px, 1.5vw, 19px)/1.7 "BF Body"; letter-spacing: .03em; }
+.credits-roll__list li { margin: 0 0 10px; }
+.credits-roll__section .credits-roll__featured { font: 700 clamp(30px, 4vw, 48px)/1.1 "BF Display"; }
+.credits-roll__section .credits-roll__note { max-width: 560px; color: #bec7cc; font: 350 12px/1.6 "BF Utility"; letter-spacing: .02em; }
+.credits-roll a { color: #ffb1a8; text-decoration-thickness: 1px; text-underline-offset: 4px; overflow-wrap: anywhere; }
+.credits-roll__reference { margin: 28px 0; }
+.credits-roll__reference h4 { margin: 0 0 8px; color: #e4e8eb; font: 400 14px/1.5 "BF Body"; }
+.credits-roll__reference a { display: inline-block; margin: 4px 8px; font: 350 12px/1.5 "BF Utility"; }
+.credits-roll__end { display: flex; min-height: 70vh; flex-direction: column; justify-content: center; border-top: 1px solid rgba(242,240,233,.15); }
+.credits-roll__end p { margin: 0 0 14px; font: 700 clamp(32px, 6vw, 64px)/1 "BF Display"; }
+.credits-roll__end span { color: #ff9999; font: 350 12px/1.4 "BF Utility"; letter-spacing: .15em; }
+@media (max-width: 520px) { .credits-screen__bar { align-items: flex-start; flex-wrap: wrap; } .credits-screen__actions { margin-left: auto; } }
 .launch-panel__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 23px; }
 .launch-panel__header .eyebrow { margin-bottom: 8px; }
 .launch-panel__header h2 { margin: 0; font-family: "BF Display"; font-size: clamp(32px, 5vw, 46px); font-weight: 700; line-height: 1; letter-spacing: .025em; }
@@ -690,6 +719,28 @@ kbd { display: inline-flex; min-width: 28px; height: 26px; align-items: center; 
 .credits-list code { color: var(--pearl); }
 .credits-list a { color: #ffaaaa; }
 .launch-panel__done { margin-top: 14px; }
+.launch-panel { width: min(680px, calc(100vw - 32px)); height: min(620px, calc(100vh - 32px)); max-height: calc(100vh - 32px); padding: clamp(22px, 4vw, 42px); overflow: hidden; border-top: 3px solid var(--racing-red); background: #171717; }
+.launch-panel[open] { display: flex; flex-direction: column; }
+.launch-panel__header { flex: 0 0 auto; margin: 0 0 16px; padding-bottom: 20px; border-bottom: 1px solid rgba(242,240,233,.3); }
+.settings-pane__label { color: #ff9999; }
+.launch-panel__close { width: 44px; min-width: 44px; max-width: 44px; height: 44px; color: var(--pearl); --button-outline: rgba(242,240,233,.4); --button-surface: #2b2b2b; }
+.settings-tabs { display: flex; flex: 0 0 auto; gap: 8px; border-bottom: 1px solid rgba(242,240,233,.3); }
+.settings-tab { position: relative; min-width: 120px; min-height: 48px; padding: 12px 16px; border: 0; background: transparent; color: #c9d0d5; font: 500 14px "BF Body"; letter-spacing: .06em; }
+.settings-tab[aria-selected="true"] { color: #fff; }
+.settings-tab[aria-selected="true"]::after { position: absolute; right: 0; bottom: -1px; left: 0; height: 3px; background: var(--racing-red); content: ""; }
+.settings-tab:hover { background: rgba(242,240,233,.08); color: #fff; }
+.settings-pane { min-height: 0; flex: 1 1 auto; overflow: auto; padding: 24px 4px 4px; }
+.settings-pane__label { margin: 0 0 16px; font: 350 12px/1.4 "BF Utility"; letter-spacing: .1em; }
+.launch-panel .setting-row { min-height: 88px; }
+.launch-panel .setting-row p { color: #c9d0d5; }
+.launch-panel .setting-toggle { min-width: 78px; min-height: 44px; color: #e5e3dd; --button-outline: rgba(242,240,233,.6); --button-surface: #242424; }
+.launch-panel .setting-toggle[aria-pressed="true"] { color: #fff; --button-outline: #ff7777; --button-surface: #762020; }
+.launch-panel :is(button, [role="tabpanel"]):focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.settings-controls { margin: 0; }
+.settings-controls div { display: grid; grid-template-columns: minmax(125px, 180px) 1fr; gap: 16px; padding: 12px 0; border-top: 1px solid rgba(242,240,233,.2); }
+.settings-controls dt { color: var(--pearl); font: 350 12px/1.5 "BF Utility"; letter-spacing: .02em; }
+.settings-controls dd { margin: 0; color: #d6dce0; font-size: 14px; line-height: 1.5; }
+@media (max-width: 480px) { .settings-tab { flex: 1; min-width: 0; } .settings-controls div { grid-template-columns: 1fr; gap: 4px; } }
 .help-panel h2, .sources-panel h2 { margin: 0 0 21px; font-family: "BF Display"; font-size: 30px; font-weight: 700; letter-spacing: .025em; }
 .sources-panel__label { margin: -7px 0 15px; color: var(--racing-light); font: 400 13px "BF Body"; letter-spacing: .06em; }
 .source-entry { padding: 14px 0; border-top: 1px solid var(--line); }
@@ -1656,8 +1707,13 @@ kbd { display: inline-flex; min-width: 28px; height: 26px; align-items: center; 
   letter-spacing: .04em;
 }
 .launch__index { display: none; }
-.launch .launch__fullscreen { opacity: .28; }
-.launch .launch__fullscreen:hover { opacity: .82; }
+.launch .launch__fullscreen,
+.launch .launch__fullscreen:hover {
+  --button-outline: transparent;
+  --button-surface: transparent;
+  color: #fff;
+  opacity: 1;
+}
 
 @media (max-width: 760px) {
   .launch__content { top: 7vh; left: 8vw; width: min(300px, 62vw); }
@@ -1794,6 +1850,18 @@ kbd { display: inline-flex; min-width: 28px; height: 26px; align-items: center; 
 /* Keep image intrinsic dimensions from expanding the comparison grid. */
 .launch-showcase__cover { position: relative; min-width: 0; min-height: clamp(100px, 17vh, 180px); overflow: hidden; }
 .launch-showcase__cover-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.launch-showcase__game-name {
+  position: absolute;
+  z-index: 1;
+  bottom: clamp(12px, 1.2vw, 20px);
+  left: clamp(12px, 1.2vw, 20px);
+  padding: 9px 12px;
+  border-left: 3px solid var(--racing-red);
+  background: rgba(12, 13, 14, .86);
+  color: var(--pearl);
+  font: 500 16px/1.2 "BF Mono Medium" !important;
+  letter-spacing: .06em;
+}
 .launch-showcase__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .launch-showcase__game { min-width: 0; grid-template-rows: minmax(clamp(100px, 17vh, 180px), 1fr) auto auto auto; }
 @media (max-width: 760px) {

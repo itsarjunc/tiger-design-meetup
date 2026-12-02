@@ -22,6 +22,7 @@ export const slideContent = {
       revealStagger: 0.4,
       games: [
         {
+          name: "GTA V",
           image: "./assets/images/covers/gta5-cover.jpg",
           imageAlt: "Grand Theft Auto V cover art",
           kpis: [
@@ -31,6 +32,7 @@ export const slideContent = {
           ]
         },
         {
+          name: "GTA VI",
           image: "./assets/images/covers/gta6-cover.jpg",
           imageAlt: "Grand Theft Auto VI cover art",
           kpis: [

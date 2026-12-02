@@ -7,10 +7,10 @@
     <meta name="description" content="Beyond the Game — The UX, Psychology & Design Behind Video Games">
     <title>Beyond the Game — Interactive Experience</title>
     <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg">
-    <link rel="stylesheet" href="./styles.css">
+    <link rel="stylesheet" href="./styles.css?v=6">
     <script defer src="./vendor/gsap.min.js"></script>
     <script defer src="./deck.js"></script>
-    <script defer src="./app.js"></script>
+    <script defer src="./app.js?v=6"></script>
   </head>
   <body>
     <main class="app" id="app">
@@ -46,10 +46,10 @@
               <span class="launch__choice-label">SETTINGS</span>
               <svg class="launch__menu-icon material-icon" aria-hidden="true"><use href="./assets/icons/material-icons.svg#settings"/></svg>
             </button>
-            <div class="text-button launch__choice launch__choice--decorative" id="credits-open" aria-hidden="true">
+            <button class="text-button launch__choice" id="credits-open" type="button">
               <span class="launch__choice-label">CREDITS</span>
               <svg class="launch__menu-icon material-icon" aria-hidden="true"><use href="./assets/icons/material-icons.svg#info"/></svg>
-            </div>
+            </button>
             <div class="text-button launch__choice launch__choice--decorative" id="quit-to-desktop" aria-hidden="true">
               <span class="launch__choice-label">QUIT TO DESKTOP</span>
               <svg class="launch__menu-icon material-icon" aria-hidden="true"><use href="./assets/icons/material-icons.svg#logout"/></svg>
@@ -58,16 +58,63 @@
         </div>
         <dialog class="launch-panel" id="settings-panel" aria-labelledby="settings-title">
           <div class="launch-panel__header">
-            <div><p class="eyebrow">PREFERENCES</p><h2 id="settings-title">Settings</h2></div>
+            <h2 id="settings-title">Settings</h2>
             <button class="icon-button launch-panel__close" id="settings-close" type="button" aria-label="Close settings"><svg class="material-icon" aria-hidden="true"><use href="./assets/icons/material-icons.svg#close"/></svg></button>
           </div>
-          <div class="setting-row">
-            <div><h3>Sound</h3><p>Button sounds, music, and video audio.</p></div>
-            <button class="setting-toggle" id="sound-setting" type="button" aria-pressed="true" aria-label="Turn sound off">ON</button>
+          <div class="settings-tabs" role="tablist" aria-label="Settings sections">
+            <button class="settings-tab" id="preferences-tab" type="button" role="tab" aria-selected="true" aria-controls="preferences-pane">Preferences</button>
+            <button class="settings-tab" id="controls-tab" type="button" role="tab" aria-selected="false" aria-controls="controls-pane" tabindex="-1">Controls</button>
           </div>
-          <div class="setting-row">
-            <div><h3>Reduce motion</h3><p>Limit story and interface animation.</p></div>
-            <button class="setting-toggle" id="motion-setting" type="button" aria-pressed="false" aria-label="Turn reduced motion on">OFF</button>
+          <section class="settings-pane" id="preferences-pane" role="tabpanel" aria-labelledby="preferences-tab" tabindex="0">
+            <p class="settings-pane__label">AUDIO &amp; ACCESSIBILITY</p>
+            <div class="setting-row">
+              <div><h3 id="sound-setting-label">Sound</h3><p id="sound-setting-description">Button sounds, music, and video audio.</p></div>
+              <button class="setting-toggle" id="sound-setting" type="button" aria-pressed="true" aria-labelledby="sound-setting-label" aria-describedby="sound-setting-description">ON</button>
+            </div>
+            <div class="setting-row">
+              <div><h3 id="motion-setting-label">Reduce motion</h3><p id="motion-setting-description">Limit story and interface animation.</p></div>
+              <button class="setting-toggle" id="motion-setting" type="button" aria-pressed="false" aria-labelledby="motion-setting-label" aria-describedby="motion-setting-description">OFF</button>
+            </div>
+          </section>
+          <section class="settings-pane" id="controls-pane" role="tabpanel" aria-labelledby="controls-tab" tabindex="0" hidden>
+            <p class="settings-pane__label">KEYBOARD CONTROLS</p>
+            <dl class="settings-controls">
+              <div><dt>ENTER</dt><dd>Start the experience or continue through the opening screens</dd></div>
+              <div><dt>→ / SPACE</dt><dd>Next moment; → also skips the current showcase clip</dd></div>
+              <div><dt>←</dt><dd>Previous moment</dd></div>
+              <div><dt>HOME / END</dt><dd>First / last moment</dd></div>
+              <div><dt>C</dt><dd>Skip the opening or video; advance one moment</dd></div>
+              <div><dt>S</dt><dd>Show or hide sources</dd></div>
+              <div><dt>?</dt><dd>Show controls during the experience</dd></div>
+              <div><dt>F</dt><dd>Toggle fullscreen</dd></div>
+              <div><dt>CTRL + ESC</dt><dd>Exit fullscreen, where supported</dd></div>
+              <div><dt>ESC</dt><dd>Close the active panel, video, or scene</dd></div>
+              <div><dt>TAB / SHIFT + TAB</dt><dd>Move between controls; Enter or Space activates a button</dd></div>
+              <div><dt>← / → / HOME / END</dt><dd>Switch settings tabs when a tab is focused</dd></div>
+              <div><dt>ARROW KEYS</dt><dd>Move the view in an interactive scene</dd></div>
+              <div><dt>SPACE / K</dt><dd>Play or pause a mood video when its player is focused</dd></div>
+            </dl>
+          </section>
+        </dialog>
+        <dialog class="credits-screen" id="credits-screen" aria-labelledby="credits-title">
+          <header class="credits-screen__bar">
+            <span>BEYOND THE GAME <span aria-hidden="true"> / </span> CREDITS</span>
+            <div class="credits-screen__actions">
+              <button class="credits-screen__action" id="credits-pause" type="button">PAUSE SCROLL</button>
+              <button class="credits-screen__action" id="credits-close" type="button" aria-label="Close credits">CLOSE <span aria-hidden="true">×</span></button>
+            </div>
+          </header>
+          <div class="credits-screen__viewport" id="credits-viewport" tabindex="0" aria-label="Credits, scroll to read">
+            <div class="credits-roll">
+              <div class="credits-roll__intro"><p class="credits-roll__eyebrow">BEYOND THE GAME</p><h2 id="credits-title">CREDITS</h2><p>THE WORLDS, PEOPLE AND TOOLS BEHIND THE EXPERIENCE.</p></div>
+              <section class="credits-roll__section"><h3>Presented by</h3><p class="credits-roll__featured">ARJUN C</p></section>
+              <section class="credits-roll__section"><h3>Game footage &amp; imagery</h3><ul class="credits-roll__list"><li>SUPER MARIO BROS.</li><li>GRAND THEFT AUTO V &amp; VI</li><li>VALORANT</li><li>ASSASSIN’S CREED SHADOWS</li><li>ERIKSHOLM: THE STOLEN DREAM</li><li>PRINCE OF PERSIA: THE LOST CROWN</li><li>CALL OF DUTY: MODERN WARFARE 4</li><li>FORZA HORIZON 6</li><li>EA SPORTS FC</li><li>TEMPEST RISING</li><li>SACKBOY: A BIG ADVENTURE</li><li>DEAD SPACE</li><li>PRAGMATA</li><li>BATTLEFIELD 3</li><li>MARVEL’S SPIDER-MAN 2</li><li>DEAD SPACE 2</li><li>ALIEN: ISOLATION</li><li>GHOST OF TSUSHIMA</li><li>THE LAST OF US PART I</li><li>A PLAGUE TALE: INNOCENCE</li></ul><p class="credits-roll__note">Game titles identify the works shown. Original recording and image creators are not documented for all local media.</p></section>
+              <section class="credits-roll__section"><h3>Esports footage</h3><ul class="credits-roll__list"><li>LEAGUE OF LEGENDS WORLDS 2025 OPENING CEREMONY</li><li>CHRISSY COSTANZA</li><li>COUNTER-STRIKE 2 · IEM KATOWICE 2025 GRAND FINAL</li><li>VITALITY VS SPIRIT</li></ul><p class="credits-roll__note">Original footage sources are not documented in the project.</p></section>
+              <section class="credits-roll__section"><h3>Audio &amp; visual assets</h3><ul class="credits-roll__list"><li>TITLE SCREEN VIDEO</li><li>WELCOME AND BACKGROUND MUSIC</li><li>INTERFACE SOUNDS</li><li>GAME COVERS AND BACKGROUNDS</li><li>ILLUSTRATIONS AND GENERATED VISUALS</li></ul><p class="credits-roll__note">Creator and source details for these locally supplied assets are not documented in the project.</p></section>
+              <section class="credits-roll__section"><h3>Design &amp; technology</h3><p>BATTLEFIELD 6 TYPEFACES · ELECTRONIC ARTS</p><p>MATERIAL ICONS · GOOGLE</p><p>GSAP · GREENSTOCK</p><p><a href="https://www.cursors-4u.com/" target="_blank" rel="noopener noreferrer">CURSORS-4U · GTA VI NIGHT DRIVE CURSOR SET</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p><p><a href="./assets/images/chrome-dino-license.txt" target="_blank" rel="noopener noreferrer">CHROMIUM DINOSAUR SPRITES · THE CHROMIUM AUTHORS · LICENSE</a></p></section>
+              <section class="credits-roll__section" id="credits-references"><h3>References &amp; source notes</h3><p class="credits-roll__note">Research references and documented footage links used in the experience.</p><div id="credits-reference-list"></div></section>
+              <div class="credits-roll__end"><p>THANK YOU FOR PLAYING</p><span>BEYOND THE GAME</span></div>
+            </div>
           </div>
         </dialog>
         <button class="icon-button launch__fullscreen" id="launch-fullscreen-toggle" type="button" aria-label="Enter fullscreen" aria-pressed="false" title="Enter fullscreen"><svg class="material-icon" aria-hidden="true"><use id="launch-fullscreen-icon" href="./assets/icons/material-icons.svg#fullscreen"/></svg></button>
@@ -173,7 +220,8 @@
               <div><dt>HOME / END</dt><dd>First / last moment</dd></div>
               <div><dt>S</dt><dd>Show source and fact-check notes</dd></div>
               <div><dt>F</dt><dd>Toggle fullscreen</dd></div>
-              <div><dt>ESC</dt><dd>Close this panel</dd></div>
+              <div><dt>CTRL + ESC</dt><dd>Exit fullscreen</dd></div>
+              <div><dt>ESC</dt><dd>Close active panel or video</dd></div>
             </dl>
             <button class="button button--secondary" id="help-close" type="button">GOT IT</button>
           </aside>

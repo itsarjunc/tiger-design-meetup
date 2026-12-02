@@ -316,10 +316,8 @@
     soundToggle.title = soundOn ? 'Mute sound' : 'Turn sound on';
     $('sound-icon').setAttribute('href', `./assets/icons/material-icons.svg#${soundOn ? 'volume_up' : 'volume_off'}`);
     soundSetting.setAttribute('aria-pressed', String(soundOn));
-    soundSetting.setAttribute('aria-label', soundOn ? 'Turn sound off' : 'Turn sound on');
     soundSetting.textContent = soundOn ? 'ON' : 'OFF';
     motionSetting.setAttribute('aria-pressed', String(reducedMotion));
-    motionSetting.setAttribute('aria-label', reducedMotion ? 'Turn reduced motion off' : 'Turn reduced motion on');
     motionSetting.textContent = reducedMotion ? 'ON' : 'OFF';
   }
 
@@ -340,7 +338,14 @@
     tick();
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
-      else await $('app').requestFullscreen();
+      else {
+        await $('app').requestFullscreen({ keyboardLock: 'browser' });
+        // Chromium uses the Keyboard Lock API; other browsers may use the
+        // requestFullscreen option above or reserve Escape for themselves.
+        if (navigator.keyboard?.lock) {
+          try { await navigator.keyboard.lock(['Escape']); } catch { /* Fullscreen still works without keyboard lock. */ }
+        }
+      }
     } catch { $('live-message').textContent = 'Fullscreen is not available in this browser.'; }
     syncFullscreenControls();
   }
@@ -1655,7 +1660,7 @@
           image.src = game.image;
           image.alt = game.imageAlt || '';
           image.loading = 'lazy';
-          cover.append(image);
+          cover.append(image, makeElement('span', 'launch-showcase__game-name', game.name));
           card.append(cover);
 
           game.kpis.forEach((kpi) => {
@@ -3818,9 +3823,83 @@
   observeGameplayVideo(gtaIntroVideo);
   bindGtaVideoEvents(gtaIntroVideo);
   $('new-game').addEventListener('click', () => { tick(); showContentWarning(); });
-  $('settings-open').addEventListener('click', () => { tick(); settingsPanel.showModal(); $('settings-close').focus(); });
+  const settingsTabs = [...settingsPanel.querySelectorAll('[role="tab"]')];
+  function selectSettingsTab(tab, focus = false) {
+    settingsTabs.forEach((item) => {
+      const selected = item === tab;
+      item.setAttribute('aria-selected', String(selected));
+      item.tabIndex = selected ? 0 : -1;
+      $(item.getAttribute('aria-controls')).hidden = !selected;
+    });
+    if (focus) tab.focus();
+  }
+  settingsTabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => selectSettingsTab(tab));
+    tab.addEventListener('keydown', (event) => {
+      let next;
+      if (event.key === 'ArrowRight') next = (index + 1) % settingsTabs.length;
+      else if (event.key === 'ArrowLeft') next = (index - 1 + settingsTabs.length) % settingsTabs.length;
+      else if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = settingsTabs.length - 1;
+      else return;
+      event.preventDefault();
+      selectSettingsTab(settingsTabs[next], true);
+    });
+  });
+  $('settings-open').addEventListener('click', () => { tick(); selectSettingsTab(settingsTabs[0]); settingsPanel.showModal(); settingsTabs[0].focus(); });
   $('settings-close').addEventListener('click', () => { tick(); settingsPanel.close(); });
   settingsPanel.addEventListener('close', syncLaunchChoice);
+  const creditsScreen = $('credits-screen');
+  const creditsViewport = $('credits-viewport');
+  const creditsPause = $('credits-pause');
+  let creditsFrame = 0;
+  let creditsPreviousTime = 0;
+  let creditsPosition = 0;
+  let creditsScrolling = false;
+  sources.forEach((source) => {
+    if (!source.links?.length) return;
+    const entry = makeElement('div', 'credits-roll__reference');
+    entry.append(makeElement('h4', '', source.title));
+    source.links.forEach((link) => entry.append(makeLink(link)));
+    $('credits-reference-list').append(entry);
+  });
+  function setCreditsScrolling(playing) {
+    cancelAnimationFrame(creditsFrame);
+    creditsScrolling = playing;
+    creditsPreviousTime = 0;
+    creditsPause.textContent = playing ? 'PAUSE SCROLL' : 'RESUME SCROLL';
+    if (!playing) return;
+    if (creditsViewport.scrollTop >= creditsViewport.scrollHeight - creditsViewport.clientHeight - 1) creditsViewport.scrollTop = 0;
+    creditsPosition = creditsViewport.scrollTop;
+    const advance = (time) => {
+      if (!creditsScreen.open || !creditsScrolling) return;
+      if (creditsPreviousTime) creditsPosition += Math.min(time - creditsPreviousTime, 50) * .065;
+      creditsPreviousTime = time;
+      creditsViewport.scrollTop = creditsPosition;
+      if (creditsPosition >= creditsViewport.scrollHeight - creditsViewport.clientHeight) {
+        setCreditsScrolling(false);
+        creditsPause.textContent = 'REPLAY CREDITS';
+      } else creditsFrame = requestAnimationFrame(advance);
+    };
+    creditsFrame = requestAnimationFrame(advance);
+  }
+  $('credits-open').addEventListener('click', () => {
+    tick();
+    creditsScreen.showModal();
+    creditsViewport.scrollTop = 0;
+    setCreditsScrolling(!reducedMotion);
+    $('credits-close').focus();
+  });
+  $('credits-close').addEventListener('click', () => creditsScreen.close());
+  creditsPause.addEventListener('click', () => setCreditsScrolling(!creditsScrolling));
+  creditsScreen.addEventListener('close', () => { setCreditsScrolling(false); syncLaunchChoice(); });
+  ['wheel', 'touchstart', 'pointerdown'].forEach((type) => creditsViewport.addEventListener(type, () => {
+    if (creditsScrolling) setCreditsScrolling(false);
+  }, { passive: true }));
+  creditsViewport.addEventListener('focusin', () => { if (creditsScrolling) setCreditsScrolling(false); });
+  creditsViewport.addEventListener('keydown', (event) => {
+    if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key) && creditsScrolling) setCreditsScrolling(false);
+  });
   $('interstitial-next').addEventListener('click', advanceDisclaimer);
   window.addEventListener('resize', syncDisclaimerMessageHeight);
   $('prev-slide').addEventListener('click', () => move(-1, true));
@@ -3855,6 +3934,35 @@
   });
 
   document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (event.ctrlKey) {
+      if (document.fullscreenElement) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (!event.repeat) toggleFullscreen();
+      }
+      return;
+    }
+    // Prevent the browser's fullscreen action when keyboard lock is available.
+    if (document.fullscreenElement) event.preventDefault();
+    if (event.repeat) return;
+
+    const dialog = [...document.querySelectorAll('dialog[open]')].at(-1);
+    const moodClose = document.querySelector('.mood-player .mood-player__close');
+    if (dialog) dialog.close();
+    else if (moodClose) moodClose.click();
+    else if (showcaseSequenceActive) skipShowcaseSequence();
+    else if (chapterDropdownOpen) setChapterDropdownOpen(false, true);
+    else if (helpOpen) toggleHelp(false);
+    else if (sourcesOpen) toggleSources(false);
+    else return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+
+  document.addEventListener('keydown', (event) => {
+    if (creditsScreen.open) return;
     if (event.target.closest?.('.game-demo[open], .camera-video-overlay[open], .game-ux-player[open]')) return;
     const editableTarget = event.target instanceof HTMLInputElement
       || event.target instanceof HTMLTextAreaElement
