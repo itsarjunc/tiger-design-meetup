@@ -35,8 +35,9 @@ After deploying, run `node scripts/check-deployment.mjs https://dm-dec.arjunc.co
 - The **game mood** moment shows four game cards. Selecting one opens its clip across the presentation, then reveals a four-choice vibe question when the clip ends. The clip can also be skipped to the question. Each tap adds a local vote to that emotion; multiple emotions can receive votes, and counts reset when the question closes. Votes are not sent anywhere.
 - On gameplay-example slides, a still image appears first. Select **Watch example** to play the clip full-screen; close it or press Escape to return to the slide with the footage playing silently in the background.
 - Elsewhere, Left/Right arrows and Space move between moments; Home and End jump to the first and last.
+- While a slide is displayed, images and local videos for the next slide are prepared in the background. Video preparation targets the opening seconds, one clip at a time; browser and connection limits can still cause buffering.
 - `C` skips the title, disclaimers, opening video transition, or GTA intro clip; on content slides, it advances to the next slide.
-- `S` opens the source panel; `F` toggles fullscreen; `Ctrl+Escape` exits fullscreen; `?` shows controls; Escape closes an overlay.
+- `S` opens the source panel; `F` toggles fullscreen; `M` mutes or unmutes sound; `?` shows controls; Escape closes an overlay.
 - The small fullscreen icon in the top-right corner also toggles fullscreen from the title screen.
 - The audience interface does not show speaker notes; the authoritative script remains in `Final.md`. `Chapter-2-Speaker-Script.md` provides a presenter-friendly version with displayed slide numbers and clip cues.
 - Sound starts on. The Super Mario Bros. video uses its own audio through the opening transition, then fades to mute as it shrinks into slide 1. The video stays muted while it loops on slide 1. Background music fades in after the opening reveal and fades down for the GTA VI clip transition, then resumes; the sound setting also controls UI cues. Browsers may block audible autoplay until the first title-screen interaction. Keyboard slide navigation remains silent.

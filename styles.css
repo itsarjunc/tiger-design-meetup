@@ -65,6 +65,9 @@
 html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--bg); color: var(--pearl); cursor: var(--cursor-default); }
 /* Form controls and dialog backdrops can otherwise use browser-defined cursors. */
 :where(*, *::before, *::after) { cursor: inherit; }
+/* Native cursor overrides also apply to controls and modal backdrops. */
+html.cursor-idle, html.cursor-idle *, html.cursor-idle *::before, html.cursor-idle *::after, html.cursor-idle dialog::backdrop { cursor: none !important; }
+html.cursor-waking, html.cursor-waking *, html.cursor-waking *::before, html.cursor-waking *::after, html.cursor-waking dialog::backdrop { cursor: var(--wake-cursor) !important; }
 dialog::backdrop { cursor: var(--cursor-default, url("./assets/cursor/pursuit/frame-00.png") 5 0, default); }
 input[type="range"] { cursor: var(--cursor-link); }
 input[type="range"]:disabled { cursor: var(--cursor-unavailable); }
@@ -2189,8 +2192,6 @@ kbd { display: inline-flex; min-width: 28px; height: 26px; align-items: center; 
 .mood-player.is-paused .mood-player__center-play { opacity: 1; transform: scale(1); }
 .mood-controls { position: absolute; z-index: 3; right: 0; bottom: 0; left: 0; padding: 24px clamp(18px, 2.5vw, 38px) 18px; background: linear-gradient(transparent, rgba(0,0,0,.88)); transition: opacity .25s ease, visibility 0s linear 0s; }
 .mood-player.is-controls-hidden .mood-controls, .mood-player.is-controls-hidden .mood-player__toolbar { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s ease, visibility 0s linear .25s; }
-.mood-player.is-controls-hidden { cursor: none; }
-.mood-player.is-controls-hidden .mood-player__surface { cursor: none; }
 .mood-controls__row { display: flex; min-width: 0; align-items: center; gap: clamp(10px, 1.3vw, 22px); }
 .mood-controls__play, .mood-controls__mute { display: grid; flex: 0 0 auto; place-items: center; width: 42px; height: 42px; padding: 8px; border: 0; background: transparent; color: var(--pearl); cursor: var(--cursor-link); }
 .mood-controls__play:hover:not(:disabled), .mood-controls__mute:hover:not(:disabled) { color: var(--racing-light); }
@@ -2330,7 +2331,6 @@ kbd { display: inline-flex; min-width: 28px; height: 26px; align-items: center; 
   opacity: 0; visibility: hidden; pointer-events: none;
   transition: opacity .25s ease, visibility 0s linear .25s;
 }
-.game-ux-player.is-controls-hidden { cursor: none; }
 @media (max-width: 700px) {
   .slide--game-ux-backdrop .game-ux__copy { padding: 12px; }
   .slide--game-ux-backdrop .game-ux__description { margin: 8px 0 12px; font-size: clamp(17px, 4vw, 22px); }
@@ -2512,13 +2512,11 @@ kbd { display: inline-flex; min-width: 28px; height: 26px; align-items: center; 
   background: #101014;
 }
 .closing__background { position: absolute; z-index: 0; inset: 0; overflow: hidden; background: #000; pointer-events: none; }
-.closing__background::after { position: absolute; inset: 0; content: ''; background: linear-gradient(90deg, rgba(8,9,12,.96) 0%, rgba(8,9,12,.88) 38%, rgba(8,9,12,.36) 75%, rgba(8,9,12,.2) 100%); }
+.closing__background::after { position: absolute; inset: 0; content: ''; background: linear-gradient(90deg, rgba(8,9,12,.96) 0%, rgba(8,9,12,.88) 38%, rgba(8,9,12,.36) 75%, rgba(8,9,12,.2) 100%); opacity: 1; transition: opacity .7s ease; }
+.slide--closing.is-closing-idle .closing__background::after { opacity: 0; }
 .closing__background-video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
-.closing__video-wrap { position: absolute; z-index: 0; inset: 0; overflow: hidden; background: #101014; pointer-events: none; }
-.closing__video-wrap::after { position: absolute; inset: 0; content: ''; background: linear-gradient(90deg, rgba(8,9,12,.8), rgba(8,9,12,.42) 52%, rgba(8,9,12,.14)); }
-.closing__video { display: block; width: 100%; height: 100%; object-fit: cover; }
-.closing__game-badge { position: absolute; z-index: 1; top: clamp(24px, 4vw, 64px); left: clamp(24px, 4vw, 64px); padding: 10px 15px; border: 1px solid rgba(242,240,233,.35); border-left: 3px solid var(--racing-red); background: rgba(15,16,19,.88); color: #fff; font: 700 clamp(13px, 1.1vw, 16px)/1.2 "BF Utility"; letter-spacing: .12em; }
-.slide--closing .slide__copy { position: relative; z-index: 1; display: block; max-width: 1000px; }
+.slide--closing .slide__copy { position: relative; z-index: 1; display: block; max-width: 1000px; opacity: 1; transition: opacity .7s ease; }
+.slide--closing.is-closing-idle .slide__copy { opacity: 0; pointer-events: none; }
 .slide--closing .slide__copy h2 { white-space: pre-line; color: #fff; font: 700 clamp(48px, 6.8vw, 104px)/.95 "BF Display"; letter-spacing: .02em; text-shadow: 0 3px 24px rgba(0,0,0,.5); }
 .slide--closing .slide__body p { max-width: 680px; margin: 24px 0 0; color: #e1e6e9; font: 400 clamp(18px, 1.5vw, 23px)/1.5 "BF Body"; }
 .slide--closing .closing__menu { --button-outline: rgba(242,240,233,.6); --button-surface: rgba(24,24,24,.86); min-height: 52px; margin-top: clamp(28px, 4vh, 48px); color: var(--pearl); }

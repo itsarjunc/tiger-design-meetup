@@ -80,7 +80,7 @@ test('pause music fades out and cannot stop a newly reopened menu', () => {
   assert.equal(pauses, 1);
 });
 
-test('pause music follows the sound setting and suppresses gameplay music', () => {
+test('pause music remains ready while the master is muted and suppresses gameplay music', () => {
   const musicStart = source.indexOf('  function startPauseMusic()');
   const musicEnd = source.indexOf('  function gameplayVideoIsPlaying()', musicStart);
   const backgroundStart = source.indexOf('  function shouldPlayBackgroundMusic()');
@@ -104,7 +104,7 @@ test('pause music follows the sound setting and suppresses gameplay music', () =
   context.soundOn = false;
   context.welcomeAudio.paused = true;
   context.api.startPauseMusic();
-  assert.equal(plays, 1);
+  assert.equal(plays, 2);
 });
 
 test('pause exit animates before closing, including without GSAP', () => {
