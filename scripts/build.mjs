@@ -43,7 +43,7 @@ function parseScript(markdown) {
         const finish = end < 0 ? lines.length : end;
         const notes = lines.slice(i + 1, finish).join('\n').replace(/^\n+|\n+$/g, '');
         if (notes.trim()) {
-          result.push({ id: 'moment-mood', number: null, title: 'How Does a Game Set the Mood?', chapter, notes });
+          result.push({ id: 'moment-mood', number: null, title: chapter, chapter, notes });
           i = finish - 1;
         }
       }
@@ -187,6 +187,7 @@ const sourceOnlyAssets = new Set([
   'assets/images/backgrounds/bodycam-illustrated.png',
   'assets/images/backgrounds/end-screen-valorant.png',
   'assets/images/og.png',
+  'assets/images/covers/METRO 2039.jpg',
   'assets/video/optimized/bodycam.mp4'
 ].map((asset) => path.resolve(root, asset)));
 // Unreferenced image drafts and the full Bodycam source copy stay out of the production bundle.

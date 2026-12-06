@@ -77,7 +77,7 @@ Esports is another sign of how far games have grown. People do not only play the
 
 ## Part 03 · The Making · 5 minutes
 
-### Slide 04 — How Do Performances Become Playable Worlds? · 3 minutes
+### Slide 04 — THE MAKING · 3 minutes
 
 At our previous design meetup, we talked about the work behind making a movie. I don’t want to downplay that; I want to show how much work goes into making a big video game too. AAA, or triple-A, is an informal label for a large, high-budget game made by a big studio. It is not a formal rating, so there is no exact budget or team-size cutoff. For a rough guide, a UK competition review found that large AAA games often take around three to five years to develop, though some take longer.
 
@@ -97,7 +97,7 @@ Some game worlds recreate real places in remarkable detail. Assassin’s Creed U
 
 _Show a brief, non-violent behind-the-scenes performance-capture clip. Keep it short and explain which studio and game it comes from._
 
-### Slide 05 — Camera Placement · 2 minutes
+### Slide 05 — GAME TYPES / BY CAMERA PLACEMENT · 2 minutes
 
 Games come in many types, and the names can get confusing. The easiest way to understand them is to separate two questions: what are you doing in the game, and where is the camera?
 
@@ -111,11 +111,11 @@ So if I say FPS or third-person later, you have a quick picture of what I mean. 
 
 ---
 
-## Part 04 · How Does a Game Set the Mood?
+## Part 04 · VIBE SETTING
 
 Every game has its own story and vibe to share and the studio behind it sets the environment, music, sound design, lighting and many such factors to cohesivly set an immservice experience for the player. Let me show you some clips from a different type of games and yall can vote it for the feeling you got from it.
 
-Sackboy, Dead Space Remake, Pragmata, Battlefield 3
+Sackboy, Metro 2039, Pragmata, Battlefield 3
 
 ## Chapter 02 · PSYCHOLOGY AT PLAY
 

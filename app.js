@@ -1695,7 +1695,7 @@
     slideNode.classList.toggle('slide--chapter-content', current >= 3);
     slideNode.classList.toggle('slide--has-notice', Boolean(item.contentNotice));
     $('slide-title').textContent = item.visual?.type === 'effort-cards'
-      ? item.visual.heading || 'Effort Involved'
+      ? item.visual.heading || 'THE MAKING'
       : item.title || '';
     $('slide-title').before($('content-notice'));
     slideNode.querySelector('.game-ux__intro')?.remove();

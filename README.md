@@ -22,7 +22,7 @@ After the disclaimers, the first chapter screen gives the opening video a head s
 
 The presentation uses 1080p-or-smaller, 30 fps H.264/AAC fast-start files from `assets/video/presentation/`. The original clips and previous optimized copies are retained in the repository but excluded from the build. Generate these copies with FFmpeg using `node scripts/prepare-presentation-videos.mjs` (set `FFMPEG` to the executable path if necessary). To regenerate individual files, pass their filenames, e.g. `node scripts/prepare-presentation-videos.mjs "fp-game.mp4"`. The script preserves each input's full duration and audio, and re-encodes for streaming; inspect replaced footage before presenting. These files are tracked with Git LFS. After cloning or pulling, run `git lfs pull` before building. The build checks referenced assets and rejects missing files and unresolved LFS pointers. Built script, stylesheet, and video URLs include content-derived versions so changed files are requested after deployment.
 
-New slide artwork is served as pixel-identical lossless WebP, with its PNG sources retained in the repository and omitted from `dist/`. The social share JPEG uses lossless Huffman optimization.
+New slide artwork is served as pixel-identical lossless WebP, with its PNG sources retained in the repository and omitted from `dist/`. The Metro cover uses a compressed WebP copy of the supplied JPEG, which is also retained outside `dist/`. The social share JPEG uses lossless Huffman optimization.
 
 For a VPS deployment, install Git LFS, pull the complete repository and LFS objects, run `npm ci` and `npm run build`, and serve the resulting `dist/` directory over HTTPS. Deploy the entire build together; do not serve the source tree or copy only the HTML. Configure the web server to revalidate `index.html`, serve video as `video/mp4`, support byte ranges, and cache versioned assets. Purge any CDN cache that ignores query strings. The local preview server does not configure the VPS.
 
@@ -47,7 +47,7 @@ After deploying, run `node scripts/check-deployment.mjs https://dm-dec.arjunc.co
 ## Script mapping
 
 - Moment 01 contains the opening experience-setting narration.
-- The unnumbered **“How Does a Game Set the Mood?”** segment appears once as a standalone moment after Moment 06.
+- The unnumbered **“VIBE SETTING”** segment appears once as a standalone moment after Moment 06.
 - The progress indicator counts fourteen moments, including the unnumbered mood segment and closing slide. Six moments show gameplay examples of UX principles with a presenter-controlled takeaway. The Bodycam example uses a one-minute segment beginning at 1:47 of the supplied clip.
 - The closing screen uses a replaceable `--closing-background-image` in `styles.css`. Its presentation bars are hidden; the left arrow key returns to the preceding slide.
 - Advancing from slide 13 plays seconds 00:10–00:22 of the supplied end quote clip before revealing the closing text and artwork. The `C` key skips this clip.
@@ -57,7 +57,7 @@ After deploying, run `node scripts/check-deployment.mjs https://dm-dec.arjunc.co
 
 ## Local and optional media
 
-Bundled experience videos are under `assets/video/`. The game mood cards use local clips and cover images for Sackboy, Dead Space, Pragmata, and Battlefield 3.
+Bundled experience videos are under `assets/video/`. The game mood cards use local clips and cover images for Sackboy, Metro 2039, Pragmata, and Battlefield 3.
 
 - New York and Miami launch advertising clips.
 - A brief, non-violent behind-the-scenes performance-capture clip, clearly labeled with its studio and game.

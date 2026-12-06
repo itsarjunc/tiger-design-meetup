@@ -10,7 +10,7 @@ const files = [
   'super-mario-bros-intro.mp4', 'gta6-intro-v3.mp4', 'gta6-gameplay.mp4', 'legends.mp4', 'cs2-champ.mp4',
   'fp-game.mp4', 'ac-shadows-3rd person.mp4', 'top-down.mp4', 'side-view.mp4',
   'fps-game.mp4', 'racing-game.mp4', 'sports.mp4', 'tempest-rising-strategy-v2.mp4',
-  'sackboy-extended.mp4', 'dead-space-env.mp4', 'pragmata.mp4', 'bf3-jet.mp4',
+  'sackboy-extended.mp4', 'metro.mp4', 'pragmata.mp4', 'bf3-jet.mp4',
   'spider-man-2-controls-tutorials.mp4', 'dead-space-2-exploding-baby.mp4', 'alien-save-station.mp4',
   'bodycam-trimmed.mp4', 'last-of-us-giraffes.mp4', 'plague-tale-torch-rats.mp4', 'end-quote-10-22.mp4'
 ];
@@ -21,7 +21,9 @@ const out = path.join(root, 'assets/video/presentation');
 await mkdir(out, { recursive: true });
 for (const name of [...files, 'end-screen.mp4']) {
   if (selected.size && !selected.has(name)) continue;
-  const input = path.join(root, 'assets/video', name === 'end-screen.mp4' ? 'clips' : 'optimized', name);
+  const input = name === 'metro.mp4'
+    ? path.join(root, 'assets/video/clips/METRO 2039 Extended Gameplay .mp4')
+    : path.join(root, 'assets/video', name === 'end-screen.mp4' ? 'clips' : 'optimized', name);
   const output = path.join(out, name);
   const temporary = path.join(out, `.${name}.tmp.mp4`);
   const videoOptions = encoder === 'h264_videotoolbox'

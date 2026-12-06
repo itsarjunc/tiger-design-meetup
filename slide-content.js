@@ -65,7 +65,7 @@ export const slideContent = {
     body: [],
     citations: ["AAA definition and timing", "Notre-Dame example"],
     visual: {
-      type: "effort-cards", heading: "Effort Involved",
+      type: "effort-cards", heading: "THE MAKING",
       alt: "Four parts of game development: imagine it, bring it to life, build the world, and play, test, repeat.",
       cards: [
         {
@@ -109,7 +109,7 @@ export const slideContent = {
     }
   },
   "game-objectives": {
-    title: "What Do You Do in the Game?",
+    title: "GAME TYPES / BY GENRES",
     section: "CHAPTER 01 · ALTERNATE WORLDS",
     chapter: "ALTERNATE WORLDS",
     notes: "Games can also be grouped by what players do. Shooters focus on aiming and shooting; racing games on speed and competition; sports games on playing and competing in sports; and strategy games on planning and making decisions. These categories can overlap, and a game can combine several activities.",
@@ -137,9 +137,9 @@ export const slideContent = {
           clip: "./assets/video/presentation/sackboy-extended.mp4"
         },
         {
-          title: "DEAD SPACE REMAKE",
-          snapshot: "./assets/images/covers/dead-space-cover.jpg",
-          clip: "./assets/video/presentation/dead-space-env.mp4"
+          title: "METRO 2039",
+          snapshot: "./assets/images/covers/metro-cover.webp",
+          clip: "./assets/video/presentation/metro.mp4"
         },
         {
           title: "PRAGMATA",
