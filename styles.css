@@ -1927,13 +1927,14 @@ kbd { display: inline-flex; min-width: 28px; height: 26px; align-items: center; 
 .slide--camera-cards .slide__body { display: none; }
 .slide--camera-cards .slide__copy h2 { font-size: clamp(32px, 3vw, 54px); }
 .visual--camera-cards { grid-template-columns: minmax(220px, 21%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: clamp(14px, 1.3vw, 24px); }
-.camera-views__list { display: grid; min-height: 0; grid-template-rows: repeat(4, minmax(0, 1fr)); gap: clamp(10px, 1.2vw, 24px); }
-.camera-views__list .camera-card { display: flex; align-items: flex-end; width: 100%; height: 100%; padding: 0; border: 2px solid transparent; background: #191919; transform: none; }
+.camera-views__list { display: grid; min-height: 0; grid-template-rows: repeat(4, minmax(max-content, 1fr)); gap: clamp(10px, 1.2vw, 24px); overflow-y: auto; }
+.camera-views__list .camera-card { display: flex; align-items: flex-end; width: 100%; height: 100%; min-height: max-content; padding: 0; border: 2px solid transparent; background: #191919; transform: none; }
 .camera-views__list .camera-card:hover { filter: brightness(1.18); transform: none; }
 .camera-views__list .camera-card[aria-pressed="true"] { border-color: var(--racing-red); }
-.camera-views__list .camera-card__copy { display: grid; gap: 5px; width: 100%; padding: clamp(12px, 1.1vw, 20px); border: 0; }
+.camera-views__list .camera-card__copy { display: grid; grid-template-rows: auto auto; gap: 5px; width: 100%; padding: 16px; border: 0; text-align: left; }
 .camera-views__list .camera-card__title { font: 700 clamp(16px, 1.4vw, 24px)/1.05 "BF Heading"; }
-.camera-views__list .camera-card__view { color: var(--pearl); font: 400 clamp(12px, .75vw, 14px)/1.2 "BF Body"; letter-spacing: 0; }
+.slide__visual .visual .camera-views__list .camera-card__title { font-weight: 700 !important; font-synthesis: weight; }
+.camera-views__list .camera-card__view { color: var(--pearl); font: 400 16px/1.2 "BF Body"; letter-spacing: 0; }
 .camera-views__preview { position: relative; min-width: 0; min-height: 0; padding: 0; overflow: hidden; border: 0; background: #191919; cursor: var(--cursor-link); }
 .camera-views__preview > .camera-poster { position: absolute; inset: 0; }
 .camera-views__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
@@ -1954,9 +1955,7 @@ kbd { display: inline-flex; min-width: 28px; height: 26px; align-items: center; 
   .slide.slide--chapter-content.slide--camera-cards { grid-template-rows: auto minmax(0, 1fr); }
   .visual--camera-cards { grid-template-columns: minmax(110px, 32%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 10px; }
   .camera-views__list { gap: 8px; }
-  .camera-views__list .camera-card__copy { padding: 8px; }
   .camera-views__list .camera-card__title { font-size: clamp(14px, 3vw, 20px); }
-  .camera-views__list .camera-card__view { font-size: 12px; }
 }
 
 /* Camera cards use full-bleed artwork with readable labels. */
