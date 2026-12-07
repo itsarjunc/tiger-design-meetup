@@ -144,7 +144,7 @@ export const slideContent = {
         {
           title: "PRAGMATA",
           snapshot: "./assets/images/covers/pragmata-cover.jpg",
-          clip: "./assets/video/presentation/pragmata.mp4"
+          clip: "./assets/video/presentation/hugh-diana-interaction.mp4"
         },
         {
           title: "BATTLEFIELD 3",
