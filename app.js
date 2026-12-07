@@ -131,7 +131,6 @@
   let closingTimeline = null;
   let closingRevealTween = null;
   let closingRevealPending = false;
-  let closingIdleTimer;
   let gtaClipHiddenPath = '';
   let gtaClipFullPath = '';
   let loadingTipIndex = 0;
@@ -1748,7 +1747,6 @@
     if (!isLoading) prepareUpcomingVideos(current);
     if (item.visual?.type === 'closing') {
       startClosingBackground(true);
-      resetClosingIdleTimer();
     }
     if (changed && previous?.number === '01') fadeOutOpeningVideoAudio(.25, slideNode.querySelector('.opening-video'));
     if (window.gsap && !reducedMotion) {
@@ -1831,27 +1829,14 @@
       closingRevealPending = false;
       window.gsap?.set(experience, { clearProps: 'opacity' });
     }
-    clearTimeout(closingIdleTimer);
-    closingIdleTimer = undefined;
-    slideNode.classList.remove('is-closing-idle');
     closingTimeline?.kill();
     closingTimeline = null;
     const backgroundVideo = $('closing-background-video');
     backgroundVideo.pause();
     backgroundVideo.hidden = false;
     backgroundVideo.muted = true;
+    backgroundVideo.onended = null;
     if (window.gsap) window.gsap.set($('closing-background'), { clearProps: 'opacity,visibility,transform,clipPath' });
-  }
-
-  function resetClosingIdleTimer() {
-    if (experience.hidden || !slideNode.classList.contains('slide--closing')) return;
-    clearTimeout(closingIdleTimer);
-    slideNode.classList.remove('is-closing-idle');
-    closingIdleTimer = setTimeout(() => {
-      if (!experience.hidden && slideNode.classList.contains('slide--closing')) {
-        slideNode.classList.add('is-closing-idle');
-      }
-    }, 30000);
   }
 
   function startClosingBackground(withAudio) {
@@ -1859,6 +1844,13 @@
     video.hidden = false;
     video.volume = .04;
     video.muted = !withAudio;
+    video.loop = false;
+    video.onended = () => {
+      if (!experience.classList.contains('experience--closing')) return;
+      video.muted = true;
+      video.loop = true;
+      video.play().catch(() => {});
+    };
     try { video.currentTime = 0; } catch { /* Playback starts at the beginning when ready. */ }
     video.play().catch(() => {
       // Some browsers require a gesture for audio; keep the visual moving.
@@ -2188,19 +2180,7 @@
               card.append(makeElement('h3', 'game-ux__takeaway-title', item.title), makeElement('p', 'game-ux__takeaway-description', item.description));
               cards.append(card);
             });
-            revealButton.addEventListener('click', () => {
-              cards.hidden = false;
-              revealButton.hidden = true;
-              revealButton.setAttribute('aria-expanded', 'true');
-              if (window.gsap && !reducedMotion) {
-                window.gsap.fromTo(cards.children, { autoAlpha: 0, y: 16 }, {
-                  autoAlpha: 1, y: 0, duration: .45, stagger: .12,
-                  ease: 'power2.out', clearProps: 'opacity,visibility,transform'
-                });
-              }
-              cards.focus({ preventScroll: true });
-              $('live-message').textContent = `Takeaways revealed: ${example.takeawayCards.map((item) => item.title).join(', ')}.`;
-            });
+            revealButton.addEventListener('click', () => revealGameUxTakeaways(section, true));
             copy.append(revealButton, cards);
           }
           if (!visual.backdrop) copy.append(makeElement('span', 'game-ux__game', example.game), makeElement('p', 'game-ux__description', example.description));
@@ -2381,6 +2361,23 @@
     startVisualAnimations();
   }
 
+  function revealGameUxTakeaways(root, focus = false) {
+    const button = root.querySelector('.game-ux__reveal');
+    const cards = root.querySelector('.game-ux__takeaway-cards');
+    if (!button || !cards || !cards.hidden) return;
+    cards.hidden = false;
+    button.hidden = true;
+    button.setAttribute('aria-expanded', 'true');
+    if (window.gsap && !reducedMotion) {
+      window.gsap.fromTo(cards.children, { autoAlpha: 0, y: 16 }, {
+        autoAlpha: 1, y: 0, duration: .45, stagger: .12,
+        ease: 'power2.out', clearProps: 'opacity,visibility,transform'
+      });
+    }
+    if (focus) cards.focus({ preventScroll: true });
+    $('live-message').textContent = `Takeaways revealed: ${[...cards.querySelectorAll('.game-ux__takeaway-title')].map((title) => title.textContent).join(', ')}.`;
+  }
+
   function bindGameUxBackdrop(root, example) {
     const backdrop = makeElement('div', 'game-ux-backdrop');
     backdrop.setAttribute('aria-hidden', 'true');
@@ -2496,6 +2493,7 @@
     };
     playButton.addEventListener('click', () => {
       backgroundVideo.pause();
+      hasPlayed = false;
       player.currentTime = 0;
       player.muted = false;
       updateSound();
@@ -2533,6 +2531,7 @@
       if (hasPlayed) {
         try { backgroundVideo.currentTime = player.ended ? 0 : time; } catch { /* Metadata may still be loading. */ }
         backgroundVideo.play()?.catch(() => {});
+        revealGameUxTakeaways(root);
       }
       playButton.focus();
     });
@@ -4499,9 +4498,6 @@
     showIntroScreen(true, true);
   });
   $('closing-menu').addEventListener('click', () => showIntroScreen(true, true));
-  document.addEventListener('mousemove', resetClosingIdleTimer);
-  document.addEventListener('keydown', resetClosingIdleTimer, true);
-  document.addEventListener('focusin', resetClosingIdleTimer);
 
   document.addEventListener('keydown', (event) => {
     const editable = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement

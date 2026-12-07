@@ -9,9 +9,6 @@ const end = source.indexOf('  function animateClosingEntrance(', start);
 assert.ok(start >= 0 && end > start);
 
 function setup() {
-  let now = 0;
-  let timerId = 0;
-  const timers = new Map();
   const classes = new Set(['slide--closing']);
   const video = {
     paused: true, hidden: true, muted: true, volume: 1, currentTime: 12, plays: 0,
@@ -19,18 +16,13 @@ function setup() {
     pause() { this.paused = true; }
   };
   const context = {
-    $: () => video, window: {}, closingIdleTimer: undefined, closingTimeline: null,
+    $: () => video, window: {}, closingTimeline: null,
     closingRevealTween: null, closingRevealPending: false,
     experience: { hidden: false, classList: { contains: () => true } },
-    slideNode: { classList: { contains: (name) => classes.has(name), add: (name) => classes.add(name), remove: (name) => classes.delete(name) } },
-    setTimeout: (fn, delay) => { const id = ++timerId; timers.set(id, { fn, at: now + delay }); return id; },
-    clearTimeout: (id) => timers.delete(id)
+    slideNode: { classList: { contains: (name) => classes.has(name), add: (name) => classes.add(name), remove: (name) => classes.delete(name) } }
   };
-  runInNewContext(`${source.slice(start, end)}\nglobalThis.api = { clearClosingEntrance, resetClosingIdleTimer, startClosingBackground };`, context);
-  return { context, video, classes, advance(ms) {
-    now += ms;
-    for (const [id, timer] of [...timers]) if (timer.at <= now) { timers.delete(id); timer.fn(); }
-  } };
+  runInNewContext(`${source.slice(start, end)}\nglobalThis.api = { clearClosingEntrance, startClosingBackground };`, context);
+  return { context, video, classes };
 }
 
 test('closing background starts immediately from the beginning at 4% volume', () => {
@@ -42,30 +34,25 @@ test('closing background starts immediately from the beginning at 4% volume', ()
   assert.equal(env.video.muted, false);
 });
 
-test('closing text hides after 30 seconds of inactivity and returns on activity', () => {
+test('closing video repeats silently after the first playback and resets on re-entry', () => {
   const env = setup();
-  env.context.api.resetClosingIdleTimer();
-  env.advance(29000);
-  assert.equal(env.classes.has('is-closing-idle'), false);
-  env.context.api.resetClosingIdleTimer();
-  env.advance(29000);
-  assert.equal(env.classes.has('is-closing-idle'), false);
-  env.advance(1000);
-  assert.equal(env.classes.has('is-closing-idle'), true);
-  env.context.api.resetClosingIdleTimer();
-  assert.equal(env.classes.has('is-closing-idle'), false);
-  env.advance(30000);
-  assert.equal(env.classes.has('is-closing-idle'), true);
+  env.context.api.startClosingBackground(true);
+  assert.equal(env.video.loop, false);
+  env.video.onended();
+  assert.equal(env.video.muted, true);
+  assert.equal(env.video.loop, true);
+  assert.equal(env.video.plays, 2);
+  env.context.api.startClosingBackground(true);
+  assert.equal(env.video.muted, false);
+  assert.equal(env.video.loop, false);
 });
 
-test('leaving the closing screen cancels its timer and resets its state', () => {
+test('leaving the closing screen stops playback and removes the end handler', () => {
   const env = setup();
-  env.context.api.resetClosingIdleTimer();
+  env.context.api.startClosingBackground(true);
   env.context.api.clearClosingEntrance();
-  env.classes.delete('slide--closing');
-  env.advance(30000);
-  assert.equal(env.classes.has('is-closing-idle'), false);
   assert.equal(env.video.paused, true);
+  assert.equal(env.video.onended, null);
 });
 
 test('advancing from the last slide fades out before revealing the ending', () => {
